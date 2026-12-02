@@ -66,12 +66,12 @@ function payload(fd: FormData) {
 export async function createPlayer(fd: FormData) {
   const supabase = createAdminClient();
   const p = payload(fd);
-  if (!p.first_name || !p.last_name) throw new Error("First and last name are required");
+  if (!p.first_name || !p.last_name) return { error: "First and last name are required" };
   p.photo_url = await resolveImageUrl(fd, "photo", "player-photos", "players", null);
   const { error } = await writeWithOptionalColumns(p, OPTIONAL, (values) =>
     supabase.from("players").insert(values)
   );
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
   revalidatePath("/admin/players");
   revalidatePath("/admin/dashboard");
 }
@@ -84,12 +84,12 @@ export async function updatePlayer(id: string, fd: FormData) {
     .eq("player_id", id)
     .maybeSingle();
   const p = payload(fd);
-  if (!p.first_name || !p.last_name) throw new Error("First and last name are required");
+  if (!p.first_name || !p.last_name) return { error: "First and last name are required" };
   p.photo_url = await resolveImageUrl(fd, "photo", "player-photos", "players", existing?.photo_url);
   const { error } = await writeWithOptionalColumns(p, OPTIONAL, (values) =>
     supabase.from("players").update(values).eq("player_id", id)
   );
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
   revalidatePath("/admin/players");
   revalidatePath(`/admin/players/${id}`);
 }

@@ -83,7 +83,12 @@ export function FormShell({
 }: {
   title: string;
   backHref: string;
-  onSubmit: (formData: FormData) => Promise<void>;
+  /**
+   * Return { error } to show a message. Throwing works too, but in production
+   * Next replaces a thrown message with a generic one, so the real reason
+   * ("Dragons already has 31 men's players…") never reaches the screen.
+   */
+  onSubmit: (formData: FormData) => Promise<void | { error?: string }>;
   children: ReactNode;
   submitLabel?: string;
 }) {
@@ -97,7 +102,12 @@ export function FormShell({
     setPending(true);
     try {
       const fd = new FormData(e.currentTarget);
-      await onSubmit(fd);
+      const result = await onSubmit(fd);
+      if (result && result.error) {
+        setError(result.error);
+        setPending(false);
+        return;
+      }
       router.push(backHref);
       router.refresh();
     } catch (err: any) {
