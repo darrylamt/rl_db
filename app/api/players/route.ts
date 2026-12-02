@@ -1,3 +1,4 @@
+import { gradeLabel } from "@/lib/grades";
 import { createPublicClient, createAdminClient } from "@/lib/supabase/server";
 import { ok, fail, preflight, requireAdmin, readJson, parsePagination } from "@/lib/api";
 import { currentSuspensions } from "@/lib/suspensions";
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
     // an unauthenticated list of every player in the country, a good part of
     // it juniors, does not.
     .select(
-      "player_id, team_id, first_name, last_name, height_cm, weight_kg, nationality, jersey_number, position, is_captain, playing_status, photo_url, rating",
+      "player_id, team_id, first_name, last_name, height_cm, weight_kg, nationality, jersey_number, position, is_captain, playing_status, photo_url, rating, category, gender",
       { count: "exact" }
     )
     .order("last_name")
@@ -41,7 +42,13 @@ export async function GET(req: Request) {
   // only; the reason stays in the admin.
   const ids = (data ?? []).map((p: any) => p.player_id);
   const banned = await currentSuspensions(supabase, ids);
-  const items = (data ?? []).map((p: any) => ({ ...p, suspension: banned.get(p.player_id) ?? null }));
+  // grade: "Men", "Women", "Youth Boys" or "Youth Girls", so a squad can be
+  // split the way the club actually fields it.
+  const items = (data ?? []).map(({ category, gender, ...p }: any) => ({
+    ...p,
+    grade: gradeLabel(category, gender) || null,
+    suspension: banned.get(p.player_id) ?? null,
+  }));
 
   return ok({ items, total: count ?? 0 });
 }

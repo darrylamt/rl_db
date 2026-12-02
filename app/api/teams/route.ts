@@ -1,3 +1,4 @@
+import { gradeLabel } from "@/lib/grades";
 import { createPublicClient, createAdminClient } from "@/lib/supabase/server";
 import { ok, fail, preflight, requireAdmin, readJson, parsePagination } from "@/lib/api";
 
@@ -30,7 +31,35 @@ export async function GET(req: Request) {
 
   const { data, error, count } = await q;
   if (error) return fail(error.message, 500);
-  return ok({ items: data ?? [], total: count ?? 0 });
+
+  // What each club fields, from its players: a club is one team row that
+  // can run men, women, youth boys and youth girls, so the single "division"
+  // column only ever said one of them. And the schools affiliated to it.
+  const ids = (data ?? []).map((t: any) => t.team_id);
+  const [{ data: players }, { data: schools }] = ids.length
+    ? await Promise.all([
+        supabase.from("public_players").select("team_id, category, gender, playing_status").in("team_id", ids).limit(5000),
+        supabase.from("club_schools").select("school_id, team_id, name, location, logo_url").in("team_id", ids).order("name"),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const gradesFor = new Map<string, Set<string>>();
+  for (const p of (players ?? []) as any[]) {
+    if (p.playing_status === "inactive") continue;
+    const label = gradeLabel(p.category, p.gender);
+    if (!label) continue;
+    if (!gradesFor.has(p.team_id)) gradesFor.set(p.team_id, new Set());
+    gradesFor.get(p.team_id)!.add(label);
+  }
+  const ORDER = ["Men", "Women", "Youth Boys", "Youth Girls", "Youth"];
+  const items = (data ?? []).map((t: any) => ({
+    ...t,
+    grades: ORDER.filter((g) => gradesFor.get(t.team_id)?.has(g)),
+    schools: ((schools ?? []) as any[])
+      .filter((s) => s.team_id === t.team_id)
+      .map(({ team_id, ...s }) => s),
+  }));
+
+  return ok({ items, total: count ?? 0 });
 }
 
 export async function POST(req: Request) {

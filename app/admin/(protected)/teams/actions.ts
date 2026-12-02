@@ -169,3 +169,24 @@ export async function deleteTeam(id: string) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin/teams");
 }
+
+/**
+ * Adds a school affiliated to a club. Shown on the club's page on the
+ * website, with its crest when one is uploaded.
+ */
+export async function addClubSchool(teamId: string, fd: FormData) {
+  const name = str(fd, "school_name");
+  if (name) {
+    const logo_url = await resolveImageUrl(fd, "school_logo", "team-logos", "schools", null);
+    await createAdminClient()
+      .from("club_schools")
+      .insert({ team_id: teamId, name, location: str(fd, "school_location"), logo_url });
+  }
+  revalidatePath(`/admin/teams/${teamId}`);
+}
+
+/** Takes a school off a club's list. */
+export async function removeClubSchool(teamId: string, schoolId: string) {
+  await createAdminClient().from("club_schools").delete().eq("school_id", schoolId).eq("team_id", teamId);
+  revalidatePath(`/admin/teams/${teamId}`);
+}
