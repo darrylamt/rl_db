@@ -245,6 +245,17 @@ export default async function PlayerHomePage({
                     {describeLength(monthsBetween(c.starts_on, c.ends_on))} ·
                     from {c.starts_on}
                   </p>
+                  {/* Offers lapse after 30 days (supabase/release_expired_contracts.sql). */}
+                  {c.offered_at && (
+                    <p className="text-xs text-ghanaYellow-500/80 mt-1">
+                      Open until{" "}
+                      {new Date(new Date(c.offered_at).getTime() + 30 * 86400000).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </p>
+                  )}
                   {c.terms && (
                     <p className="text-sm text-slate-300 mt-2 break-words">
                       {c.terms}
