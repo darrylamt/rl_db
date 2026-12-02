@@ -34,17 +34,17 @@ export async function GET(req: Request) {
 
   // What each club fields, from its players: a club is one team row that
   // can run men, women, youth boys and youth girls, so the single "division"
-  // column only ever said one of them. And the schools affiliated to it.
+  // column only ever said one of them. Every registered player counts, as
+  // on the club's squad page. And the schools affiliated to it.
   const ids = (data ?? []).map((t: any) => t.team_id);
   const [{ data: players }, { data: schools }] = ids.length
     ? await Promise.all([
-        supabase.from("public_players").select("team_id, category, gender, playing_status").in("team_id", ids).limit(5000),
+        supabase.from("public_players").select("team_id, category, gender").in("team_id", ids).limit(5000),
         supabase.from("club_schools").select("school_id, team_id, name, location, logo_url").in("team_id", ids).order("name"),
       ])
     : [{ data: [] }, { data: [] }];
   const gradesFor = new Map<string, Set<string>>();
   for (const p of (players ?? []) as any[]) {
-    if (p.playing_status === "inactive") continue;
     const label = gradeLabel(p.category, p.gender);
     if (!label) continue;
     if (!gradesFor.has(p.team_id)) gradesFor.set(p.team_id, new Set());
