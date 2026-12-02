@@ -117,7 +117,20 @@ export async function createClubPlayer(fd: FormData) {
 
   const first_name = str(fd, "first_name");
   const last_name = str(fd, "last_name");
-  if (!first_name || !last_name) throw new Error("First and last name are required");
+  if (!first_name || !last_name) return { error: "First and last name are required" };
+
+  // Somebody already on the register is signed through a transfer, not
+  // created again. Matched on the whole name with the spacing ignored (so
+  // "Ekow Sarkodie | Awoonor Williams" and "Ekow Sarkodie Awoonor | Williams"
+  // are one person), or on the date of birth plus two names in common.
+  const existing = await findExistingPlayer(supabase, first_name, last_name, str(fd, "date_of_birth"));
+  if (existing) {
+    return {
+      error: existing.team_id === teamId
+        ? `${existing.name} is already in your squad.`
+        : `${existing.name} is already registered${existing.club ? ` with ${existing.club}` : " as a free agent"}. Sign them through Transfers instead of adding them again.`,
+    };
+  }
 
   const user = await getAppUser();
   const photoUrl = await resolveImageUrl(fd, "photo", "player-photos", "players", null);
@@ -159,7 +172,39 @@ export async function createClubPlayer(fd: FormData) {
     ] as const,
     (values) => supabase.from("players").insert(values)
   );
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
 
   revalidatePath("/club/players");
+}
+
+const nameTokens = (s: string) =>
+  s.toLowerCase().normalize("NFKD").replace(/[^a-z\s-]/g, " ").split(/[\s-]+/).filter((t) => t.length > 1);
+
+/** A player already on the record who looks like the one being added. */
+async function findExistingPlayer(
+  supabase: ReturnType<typeof createAdminClient>,
+  first: string,
+  last: string,
+  dob: string | null
+): Promise<{ name: string; club: string | null; team_id: string | null } | null> {
+  const tokens = nameTokens(`${first} ${last}`);
+  const whole = tokens.join("");
+  if (!tokens.length) return null;
+  const longest = [...tokens].sort((a, b) => b.length - a.length)[0];
+  const { data } = await supabase
+    .from("players")
+    .select("player_id, first_name, last_name, date_of_birth, team_id, approval_status, team:team_id(name)")
+    .or(`first_name.ilike.%${longest}%,last_name.ilike.%${longest}%`)
+    .neq("approval_status", "declined")
+    .limit(50);
+  for (const p of (data ?? []) as any[]) {
+    const theirs = nameTokens(`${p.first_name ?? ""} ${p.last_name ?? ""}`);
+    const same = theirs.join("") === whole;
+    const shared = tokens.filter((t) => theirs.includes(t)).length;
+    if (same || (dob && p.date_of_birth === dob && shared >= 2)) {
+      const club = (Array.isArray(p.team) ? p.team[0] : p.team)?.name ?? null;
+      return { name: `${p.first_name} ${p.last_name}`.trim(), club, team_id: p.team_id };
+    }
+  }
+  return null;
 }

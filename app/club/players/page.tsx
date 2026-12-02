@@ -35,6 +35,21 @@ export default async function ClubSquadPage({
   const { data, error } = await query;
   let players = data ?? [];
 
+  // Players this club submitted that the federation declined. Declining
+  // takes them off the squad, so they are listed here with the reason.
+  const { data: clubUsers } = await supabase.from("app_users").select("user_id").eq("team_id", teamId);
+  const userIds = (clubUsers ?? []).map((u: any) => u.user_id);
+  const { data: declined } = userIds.length
+    ? await supabase
+        .from("players")
+        .select("player_id, first_name, last_name, review_note, reviewed_at")
+        .eq("approval_status", "declined")
+        .is("team_id", null)
+        .in("submitted_by", userIds)
+        .gte("reviewed_at", new Date(Date.now() - 60 * 86400000).toISOString())
+        .order("reviewed_at", { ascending: false })
+    : { data: [] };
+
   if (only === "no-position") players = players.filter((p: any) => !p.position);
   if (only === "no-photo") players = players.filter((p: any) => !p.photo_url);
 
@@ -74,6 +89,20 @@ export default async function ClubSquadPage({
           Add player
         </Link>
       </div>
+
+      {(declined ?? []).length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+          <p className="text-sm font-medium text-red-900 mb-1">Not accepted by the federation</p>
+          <ul className="text-sm text-red-800 grid gap-0.5">
+            {(declined ?? []).map((p: any) => (
+              <li key={p.player_id}>
+                <span className="font-medium">{`${p.first_name ?? ""} ${p.last_name ?? ""}`.trim()}</span>
+                {p.review_note ? ` — ${p.review_note}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* What is still missing, as something you can act on rather than a
           number to admire. */}

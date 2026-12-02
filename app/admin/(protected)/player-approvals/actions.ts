@@ -42,9 +42,12 @@ async function decide(
       reviewed_by: user?.userId ?? null,
       reviewed_at: new Date().toISOString(),
       review_note: note,
-      // An approved player joins the register properly; a declined one is
-      // left off it rather than deleted, so the club can see the decision.
-      ...(status === "approved" ? { playing_status: "active" } : {}),
+      // An approved player joins the register properly. A declined one is
+      // kept (never deleted) but taken off the club: left on it, a duplicate
+      // sat in the club's squad and on the public site as a second copy of
+      // somebody already registered. The club still sees the decision and
+      // the reason, under "Not accepted" on its players page.
+      ...(status === "approved" ? { playing_status: "active" } : { team_id: null, playing_status: "inactive", is_captain: false }),
     })
     .eq("player_id", playerId);
 
@@ -79,9 +82,16 @@ export async function declinePlayer(playerId: string, fd: FormData) {
 export async function reopenPlayer(playerId: string) {
   await requireFederation();
   const supabase = createAdminClient();
+  // Back to the club that submitted them, which declining took them off.
+  const { data: p } = await supabase.from("players").select("team_id, submitted_by").eq("player_id", playerId).maybeSingle();
+  let teamId = (p as any)?.team_id ?? null;
+  if (!teamId && (p as any)?.submitted_by) {
+    const { data: u } = await supabase.from("app_users").select("team_id").eq("user_id", (p as any).submitted_by).maybeSingle();
+    teamId = (u as any)?.team_id ?? null;
+  }
   const { error } = await supabase
     .from("players")
-    .update({ approval_status: "pending", review_note: null, reviewed_at: null })
+    .update({ approval_status: "pending", review_note: null, reviewed_at: null, ...(teamId ? { team_id: teamId } : {}) })
     .eq("player_id", playerId);
 
   const outcome: Outcome = error
