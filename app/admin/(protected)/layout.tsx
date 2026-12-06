@@ -53,6 +53,7 @@ const navSections = [
       { href: "/admin/player-accounts", label: "Player Accounts" },
       { href: "/admin/coaches", label: "Coaches" },
       { href: "/admin/recorders", label: "Match Recorders" },
+      { href: "/admin/federation-accounts", label: "Federation Accounts" },
       { href: "/admin/officials", label: "Officials" },
     ],
   },
