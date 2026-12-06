@@ -46,6 +46,8 @@ export async function updateSession(request: NextRequest) {
   // never signed in reaches the form and every save fails silently.
   const isEnterRoute = pathname.startsWith("/enter");
   const isPlayerRoute = pathname.startsWith("/player");
+  // The medic portal: fitness records, and nothing else.
+  const isMedicRoute = pathname.startsWith("/medic");
   // Choosing your own password. Shared by every kind of account, so it sits
   // outside all four portals and none of the role redirects below touch it.
   const isAccountRoute = pathname.startsWith("/account");
@@ -57,7 +59,7 @@ export async function updateSession(request: NextRequest) {
   // them no way to sign out at all.
   const isLogoutRoute = pathname === "/admin/logout";
 
-  if ((isAdminRoute || isClubRoute || isEnterRoute || isPlayerRoute || isAccountRoute) && !isLoginRoute && !user) {
+  if ((isAdminRoute || isClubRoute || isEnterRoute || isPlayerRoute || isMedicRoute || isAccountRoute) && !isLoginRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.searchParams.set("next", pathname);
@@ -67,13 +69,13 @@ export async function updateSession(request: NextRequest) {
   // What kind of account this is decides which half of the app it sees. The
   // middleware only sorts the traffic; every read and write checks again on
   // the server, because a redirect is a convenience and not a permission.
-  let role: "federation" | "club" | "recorder" | "player" | "unprovisioned" = "federation";
+  let role: "federation" | "club" | "recorder" | "player" | "medic" | "unprovisioned" = "federation";
   let hasRoles = true;
   let onHold = false;
   let mustChange = false;
   let termsVersion: string | null = null;
   let termsColumnPresent = true;
-  if (user && (isAdminRoute || isClubRoute || isEnterRoute || isPlayerRoute || isAccountRoute || isLoginRoute)) {
+  if (user && (isAdminRoute || isClubRoute || isEnterRoute || isPlayerRoute || isMedicRoute || isAccountRoute || isLoginRoute)) {
     // terms_version arrives with supabase/player_terms.sql. Asking for a
     // column that is not there yet fails the whole row, and a null row here
     // reads as "unprovisioned" — which would lock every account out of the
@@ -103,7 +105,7 @@ export async function updateSession(request: NextRequest) {
       role = "unprovisioned";
     } else {
       role =
-        data.role === "club" || data.role === "recorder" || data.role === "player"
+        data.role === "club" || data.role === "recorder" || data.role === "player" || data.role === "medic"
           ? data.role
           : "federation";
       mustChange = (data as any).must_change_password === true;
@@ -121,6 +123,8 @@ export async function updateSession(request: NextRequest) {
       ? "/enter"
       : role === "player"
       ? "/player"
+      : role === "medic"
+      ? "/medic"
       : "/admin/dashboard";
 
   if (isLoginRoute && user) {
@@ -204,6 +208,20 @@ export async function updateSession(request: NextRequest) {
     }
     // And nobody else has any business there.
     if (isPlayerRoute && role !== "player") {
+      const url = request.nextUrl.clone();
+      url.pathname = home;
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    // A medic gets the fitness screens and nothing else.
+    if ((isAdminRoute || isClubRoute || isEnterRoute || isPlayerRoute) && !isLoginRoute && role === "medic") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/medic";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    // And nobody else has any business in theirs.
+    if (isMedicRoute && role !== "medic") {
       const url = request.nextUrl.clone();
       url.pathname = home;
       url.search = "";

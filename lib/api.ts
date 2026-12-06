@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getAppUser } from "@/lib/auth";
 
 // ----------------------------------------------------------------------
 // Shared helpers for /api/* routes.
@@ -64,6 +65,12 @@ export async function requireAdmin() {
   } = await supabase.auth.getUser();
   if (error || !user) {
     return { user: null as null, response: fail("Unauthorized", 401) };
+  }
+  // Signed in is not enough: a club, player, recorder or medic login must
+  // not reach the federation's write endpoints.
+  const me = await getAppUser();
+  if (!me || me.role !== "federation" || !me.provisioned || me.onHold) {
+    return { user: null as null, response: fail("Federation accounts only", 403) };
   }
   return { user, response: null as null };
 }

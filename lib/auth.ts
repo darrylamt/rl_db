@@ -10,7 +10,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 export type AppUser = {
   userId: string;
   email: string | null;
-  role: "federation" | "club" | "recorder" | "player";
+  role: "federation" | "club" | "recorder" | "player" | "medic";
   /** The one club a club account speaks for. Null for the others. */
   teamId: string | null;
   /** The one player a player account speaks for. Null for the others. */
@@ -88,7 +88,7 @@ export async function getAppUser(): Promise<AppUser | null> {
     userId: user.id,
     email: user.email ?? null,
     role:
-      data.role === "club" || data.role === "recorder" || data.role === "player"
+      data.role === "club" || data.role === "recorder" || data.role === "player" || data.role === "medic"
         ? data.role
         : "federation",
     teamId: data.team_id ?? null,
@@ -116,6 +116,18 @@ export async function requireClub(): Promise<{ user: AppUser; teamId: string }> 
   if (user.role !== "club" || !user.teamId) {
     throw new Error("This account is not attached to a club");
   }
+  return { user, teamId: user.teamId };
+}
+
+/**
+ * A medic, and which club they look after (null: the federation's medical
+ * officer, who sees every club).
+ */
+export async function requireMedic(): Promise<{ user: AppUser; teamId: string | null }> {
+  const user = await getAppUser();
+  if (!user) throw new Error("Not signed in");
+  if (user.onHold) throw new Error("This account is on hold");
+  if (user.role !== "medic") throw new Error("Medic accounts only");
   return { user, teamId: user.teamId };
 }
 

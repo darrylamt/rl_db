@@ -38,6 +38,7 @@ export const config = {
     "/club/:path*",
     "/enter/:path*",
     "/player/:path*",
+    "/medic/:path*",
     "/account/:path*",
     "/print/:path*",
     "/api/:path*",

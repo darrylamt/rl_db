@@ -96,6 +96,8 @@ export default async function ProtectedAdminLayout({
   if (user.onHold) redirect("/admin/on-hold");
   if (user.role === "club") redirect("/club");
   if (user.role === "recorder") redirect("/enter");
+  if (user.role === "player") redirect("/player");
+  if (user.role === "medic") redirect("/medic");
   if (!user.provisioned) redirect("/admin/no-access");
 
   // What is actually waiting. Counted here so the queues carry a number
