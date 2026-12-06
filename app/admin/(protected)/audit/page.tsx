@@ -44,7 +44,7 @@ function changedFields(detail: any): string[] {
 export default async function AuditPage({
   searchParams,
 }: {
-  searchParams?: { page?: string; actor?: string; entity?: string };
+  searchParams?: { page?: string; actor?: string; entity?: string; q?: string; from?: string; to?: string };
 }) {
   const supabase = createAdminClient();
   const page = Math.max(1, parseInt(searchParams?.page ?? "1", 10) || 1);
@@ -60,6 +60,29 @@ export default async function AuditPage({
 
   if (searchParams?.actor) query = query.eq("actor_email", searchParams.actor);
   if (searchParams?.entity) query = query.eq("entity", searchParams.entity);
+  if (searchParams?.from) query = query.gte("at", `${searchParams.from}T00:00:00`);
+  if (searchParams?.to) query = query.lte("at", `${searchParams.to}T23:59:59`);
+
+  // Search: a player's or club's name finds every change to that record, and
+  // any text finds it in the summary or the person who made it.
+  const q = (searchParams?.q ?? "").trim().replace(/[,()*%]/g, " ").trim();
+  if (q) {
+    const words = q.split(/\s+/).filter(Boolean);
+    const [{ data: ps }, { data: ts }] = await Promise.all([
+      supabase.from("players").select("player_id, first_name, last_name").or(words.map((w) => `first_name.ilike.%${w}%,last_name.ilike.%${w}%`).join(",")).limit(200),
+      supabase.from("teams").select("team_id").ilike("name", `%${q}%`).limit(20),
+    ]);
+    // Every word has to match somebody's name for a player hit to count.
+    const lower = words.map((w) => w.toLowerCase());
+    const players = ((ps ?? []) as any[]).filter((p) => {
+      const full = `${p.first_name ?? ""} ${p.last_name ?? ""}`.toLowerCase();
+      return lower.every((w) => full.includes(w));
+    });
+    const ids = [...players.map((p) => p.player_id), ...((ts ?? []) as any[]).map((t) => t.team_id)];
+    const ors = [`summary.ilike.%${q}%`, `actor_email.ilike.%${q}%`];
+    if (ids.length) ors.push(`entity_id.in.(${ids.slice(0, 150).join(",")})`);
+    query = query.or(ors.join(","));
+  }
 
   const { data, error, count } = await query;
   const rows = (data ?? []) as any[];
@@ -117,6 +140,27 @@ export default async function AuditPage({
           </Link>
         ))}
       </div>
+
+      <form className="flex flex-wrap gap-2 items-end mb-4 bg-white border border-slate-200 rounded-lg p-3">
+        <label className="text-sm flex-1 min-w-[12rem]">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Search</span>
+          <input name="q" defaultValue={searchParams?.q ?? ""} placeholder="A player, a club, an email, or any text"
+            className="w-full px-3 py-2 rounded border border-slate-300 text-sm" />
+        </label>
+        <label className="text-sm">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">From</span>
+          <input type="date" name="from" defaultValue={searchParams?.from ?? ""} className="px-3 py-2 rounded border border-slate-300 text-sm" />
+        </label>
+        <label className="text-sm">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">To</span>
+          <input type="date" name="to" defaultValue={searchParams?.to ?? ""} className="px-3 py-2 rounded border border-slate-300 text-sm" />
+        </label>
+        {searchParams?.entity && <input type="hidden" name="entity" value={searchParams.entity} />}
+        <button className="bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium px-4 py-2 rounded">Search</button>
+        {(searchParams?.q || searchParams?.from || searchParams?.to) && (
+          <Link href="/admin/audit" className="text-sm text-navy-700 hover:underline py-2">Clear</Link>
+        )}
+      </form>
 
       {searchParams?.actor && (
         <p className="text-sm mb-3">
@@ -214,7 +258,7 @@ export default async function AuditPage({
           <div className="flex gap-2">
             {page > 1 && (
               <Link
-                href={`/admin/audit?page=${page - 1}${searchParams?.actor ? `&actor=${encodeURIComponent(searchParams.actor)}` : ""}`}
+                href={`/admin/audit?page=${page - 1}${["actor", "entity", "q", "from", "to"].filter((k) => (searchParams as any)?.[k]).map((k) => `&${k}=${encodeURIComponent((searchParams as any)[k])}`).join("")}`}
                 className="px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50"
               >
                 Newer
@@ -222,7 +266,7 @@ export default async function AuditPage({
             )}
             {page < pages && (
               <Link
-                href={`/admin/audit?page=${page + 1}${searchParams?.actor ? `&actor=${encodeURIComponent(searchParams.actor)}` : ""}`}
+                href={`/admin/audit?page=${page + 1}${["actor", "entity", "q", "from", "to"].filter((k) => (searchParams as any)?.[k]).map((k) => `&${k}=${encodeURIComponent((searchParams as any)[k])}`).join("")}`}
                 className="px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50"
               >
                 Older
