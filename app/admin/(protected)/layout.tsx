@@ -48,6 +48,7 @@ const navSections = [
     title: "Clubs & people",
     items: [
       { href: "/admin/announcements", label: "Announcements" },
+      { href: "/admin/club-news", label: "Club News" },
       { href: "/admin/teams", label: "Teams" },
       { href: "/admin/finance", label: "LeagueX" },
       { href: "/admin/club-accounts", label: "Club Accounts" },

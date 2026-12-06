@@ -14,6 +14,7 @@ const NAV = [
   { href: "/club/fixtures", label: "Fixtures" },
   { href: "/club/contracts", label: "Contracts" },
   { href: "/club/transfers", label: "Transfers" },
+  { href: "/club/news", label: "News" },
 ];
 
 export default async function ClubLayout({
