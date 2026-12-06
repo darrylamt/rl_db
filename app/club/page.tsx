@@ -2,6 +2,8 @@ import Link from "next/link";
 import { expiringSoon, daysUntil, describeDays } from "@/lib/contracts";
 import { Avatar } from "@/components/Avatar";
 import { requireClub } from "@/lib/auth";
+import { announcementsFor } from "@/lib/announcements";
+import { Announcements } from "@/components/portal/Announcements";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatLX, getBalance } from "@/lib/lx";
 
@@ -92,8 +94,11 @@ export default async function ClubOverviewPage() {
     { n: missingDob, label: "without a date of birth", href: "/club/players" },
   ].filter((j) => j.n > 0);
 
+  const notices = await announcementsFor("clubs", teamId);
+
   return (
     <div className="grid gap-6">
+      <Announcements items={notices} />
       <div>
         <h1 className="font-display text-2xl font-bold text-navy-900">{team?.name}</h1>
         <p className="text-sm text-slate-500 mt-0.5">

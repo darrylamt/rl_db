@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getPlayerValue } from "@/lib/playerValue";
 import { requirePlayer } from "@/lib/auth";
+import { announcementsFor } from "@/lib/announcements";
+import { Announcements } from "@/components/portal/Announcements";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { RadarChart } from "@/components/RadarChart";
@@ -158,9 +160,11 @@ export default async function PlayerHomePage({
     `${p?.first_name ?? ""} ${p?.last_name ?? ""}`.trim() || "Player";
   const teamName = (Array.isArray(p?.team) ? p.team[0] : p?.team)?.name;
   const overall = attributeAverage(p);
+  const notices = await announcementsFor("players", p?.team_id ?? null);
 
   return (
     <div className="grid gap-6">
+      <Announcements items={notices} dark />
       {searchParams?.error && (
         <div className="bg-red-900/30 border border-red-700 text-red-200 text-sm px-3 py-2.5 rounded">
           {searchParams.error}
