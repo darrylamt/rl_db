@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { writeWithOptionalColumns } from "@/lib/optionalColumns";
 import { requireClub, getAppUser } from "@/lib/auth";
+import { openFitness } from "@/lib/fitness";
 
 type Outcome = { error: string } | { note: string };
 
@@ -89,6 +90,14 @@ export async function saveTeamSheet(fixtureId: string, fd: FormData) {
       const picked = Array.from(fd.keys())
         .filter((k) => k.startsWith("picked:"))
         .map((k) => k.slice("picked:".length));
+
+      // The picker greys out injured players; this is the check that holds.
+      const fitness = await openFitness(supabase, picked);
+      const injuredNames: string[] = [];
+      fitness.forEach((entries, id) => { if (entries.some((e) => e.status === "out")) injuredNames.push(id); });
+      if (injuredNames.length) {
+        throw new Error(`${injuredNames.length === 1 ? "One player is" : `${injuredNames.length} players are`} marked out injured and cannot be named. Clear them on the Fitness page first.`);
+      }
 
       const rows = picked.map((playerId) => {
         const jersey = (fd.get(`jersey:${playerId}`) as string) ?? "";

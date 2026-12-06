@@ -4,6 +4,7 @@ import { requireClub } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { inDivision } from "@/lib/positions";
 import { TeamSheetPicker } from "@/components/club/TeamSheetPicker";
+import { openFitness, describeFitness } from "@/lib/fitness";
 import { saveTeamSheet, submitTeamSheet, withdrawTeamSheet } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -88,9 +89,16 @@ export default async function BuildTeamSheetPage({
 
   // A player who has signed out cannot be named. One who has signed in is
   // marked so; saying nothing leaves them selectable as normal.
-  const availabilityFor = new Map(
+  const availabilityFor = new Map<string, string>(
     ((availability ?? []) as any[]).map((a) => [a.player_id, a.status])
   );
+  // Injuries count too: a player a medic has marked out cannot be named,
+  // and a doubtful one is flagged. These win over the player's own answer.
+  const fitness = await openFitness(supabase, eligible.map((p: any) => p.player_id));
+  fitness.forEach((entries, playerId) => {
+    const worst = entries[0];
+    availabilityFor.set(playerId, `${worst.status === "out" ? "injured" : "doubtful"}:${describeFitness(worst)}`);
+  });
 
   return (
     <div>

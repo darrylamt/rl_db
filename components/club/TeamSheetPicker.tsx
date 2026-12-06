@@ -103,8 +103,12 @@ export function TeamSheetPicker({
           // them. Someone already on the sheet who then signs out stays
           // visible and disabled — quietly dropping them would hide the
           // problem rather than show it.
-          const said = availability[p.player_id];
-          const ruledOut = said === "out";
+          const said = availability[p.player_id] ?? "";
+          // "injured:<why>" and "doubtful:<why>" come from the fitness list.
+          const injured = said.startsWith("injured:");
+          const doubtful = said.startsWith("doubtful:");
+          const why = injured || doubtful ? said.slice(said.indexOf(":") + 1) : "";
+          const ruledOut = said === "out" || injured;
           return (
             <div
               key={p.player_id}
@@ -129,9 +133,17 @@ export function TeamSheetPicker({
                 <span className="block font-medium text-navy-900 text-sm truncate">
                   {full}
                 </span>
-                {ruledOut ? (
+                {injured ? (
+                  <span className="block text-xs text-red-700">
+                    {why} — cannot be named
+                  </span>
+                ) : ruledOut ? (
                   <span className="block text-xs text-red-700">
                     Signed out — cannot be named
+                  </span>
+                ) : doubtful ? (
+                  <span className="block text-xs text-amber-700">
+                    {why} — check fitness first
                   </span>
                 ) : said === "in" ? (
                   <span className="block text-xs text-emerald-700">

@@ -54,6 +54,8 @@ const navSections = [
       { href: "/admin/coaches", label: "Coaches" },
       { href: "/admin/recorders", label: "Match Recorders" },
       { href: "/admin/federation-accounts", label: "Federation Accounts" },
+      { href: "/admin/medic-accounts", label: "Medic Accounts" },
+      { href: "/admin/fitness", label: "Injuries & Fitness" },
       { href: "/admin/officials", label: "Officials" },
     ],
   },
