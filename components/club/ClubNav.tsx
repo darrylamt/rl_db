@@ -150,7 +150,8 @@ export function ClubNav({
             </button>
           </form>
         </div>
-        <nav className="max-w-5xl mx-auto px-2 flex gap-1">
+        {/* Ten sections now: scrolls sideways on a narrower desktop rather than wrapping. */}
+        <nav className="max-w-5xl mx-auto px-2 flex gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {items.map((i) => (
             <Row key={i.href} item={i} />
           ))}

@@ -9,8 +9,10 @@ export const dynamic = "force-dynamic";
 const NAV = [
   { href: "/club", label: "Overview" },
   { href: "/club/players", label: "Squad" },
+  { href: "/club/planner", label: "Planner" },
   { href: "/club/team-sheets", label: "Team Sheets" },
   { href: "/club/fitness", label: "Fitness" },
+  { href: "/club/training", label: "Training" },
   { href: "/club/fixtures", label: "Fixtures" },
   { href: "/club/contracts", label: "Contracts" },
   { href: "/club/transfers", label: "Transfers" },
