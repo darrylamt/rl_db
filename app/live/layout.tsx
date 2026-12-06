@@ -43,7 +43,7 @@ export default function LiveLayout({
               </span>
             </span>
           </Link>
-          <nav className="ml-auto flex gap-1 shrink-0">
+          <nav className="ml-auto flex gap-1 min-w-0 overflow-x-auto [scrollbar-width:none]">
             <Link
               href="/live/standings"
               className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5"
@@ -61,6 +61,24 @@ export default function LiveLayout({
               className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5"
             >
               Records
+            </Link>
+            <Link
+              href="/live/season"
+              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5 whitespace-nowrap"
+            >
+              Season
+            </Link>
+            <Link
+              href="/live/discipline"
+              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5 whitespace-nowrap"
+            >
+              Discipline
+            </Link>
+            <Link
+              href="/live/officials"
+              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5 whitespace-nowrap"
+            >
+              Officials
             </Link>
           </nav>
         </div>
