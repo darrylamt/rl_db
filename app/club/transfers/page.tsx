@@ -39,7 +39,7 @@ const TONE: Record<string, string> = {
 };
 
 const SELECT =
-  "request_id, kind, loan_until, fee, levy, status, message, club_note, review_note, requested_at, player:player_id(player_id, first_name, last_name, photo_url, position), from_team:from_team_id(name), to_team:to_team_id(name)";
+  "request_id, kind, loan_until, fee, levy, status, message, club_note, review_note, requested_at, player_interest, player:player_id(player_id, first_name, last_name, photo_url, position), from_team:from_team_id(name), to_team:to_team_id(name)";
 
 function name(r: any) {
   const p = Array.isArray(r.player) ? r.player[0] : r.player;
@@ -205,6 +205,11 @@ export default async function ClubTransfersPage({
           {r.club_note && (
             <p className="text-xs text-slate-600 mt-1">
               Their reply: {r.club_note}
+            </p>
+          )}
+          {r.player_interest && ["with_club", "with_player"].includes(r.status) && (
+            <p className={`text-xs mt-1 font-medium ${r.player_interest === "interested" ? "text-emerald-700" : "text-red-700"}`}>
+              The player says they are {r.player_interest === "interested" ? "interested" : "not interested"}.
             </p>
           )}
           {r.review_note && (
