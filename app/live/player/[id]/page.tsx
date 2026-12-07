@@ -5,13 +5,6 @@ import { SearchableSelect } from "@/components/admin/SearchableSelect";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createPublicClient } from "@/lib/supabase/server";
-import { RadarChart, RadarLegend, type RadarSeries } from "@/components/RadarChart";
-import {
-  ATTRIBUTE_AXES,
-  attributeAverage,
-  attributeValues,
-  hasAttributes,
-} from "@/lib/attributes";
 import { fetchLineupAppearances } from "@/lib/appearances";
 import { averageRating, matchRatings } from "@/lib/matchRating";
 import { cleanSecondaryPositions } from "@/lib/positions";
@@ -40,8 +33,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const PLAYER_COLOR = "#c81e1e";
-const VS_COLOR = "#0ea5e9";
 
 // public_players excludes phone/email by construction, so "*" exposes nothing
 // private and keeps rendering if the attribute columns aren't added yet.
@@ -270,26 +261,6 @@ export default async function PublicPlayerPage({
     value: statValue(stats, row.keys),
   })).filter((r) => r.value > 0);
 
-  // The chart only makes sense once this player is rated — a comparison alone
-  // would render someone else's shape on their page.
-  const playerValues = attributeValues(player);
-  const rated = hasAttributes(player);
-  const series: RadarSeries[] = [];
-  if (rated) {
-    series.push({
-      label: `${(player as any).first_name} ${(player as any).last_name}`,
-      values: playerValues,
-      color: PLAYER_COLOR,
-    });
-    if (vsPlayer && hasAttributes(vsPlayer)) {
-      series.push({
-        label: `${vsPlayer.first_name} ${vsPlayer.last_name}`,
-        values: attributeValues(vsPlayer),
-        color: VS_COLOR,
-      });
-    }
-  }
-  const overall = attributeAverage(player);
 
   const p: any = player;
   const cover = cleanSecondaryPositions(p.secondary_positions, p.position);
@@ -521,7 +492,7 @@ export default async function PublicPlayerPage({
       </form>
 
       {/* The comparison belongs against the control that asked for it, not
-          further down past the attributes. */}
+          further down the page. */}
       {vsPlayer && vsStats && (
         <section className="mb-6">
           <h2 className="font-display text-xl mb-1">Stats compared</h2>
@@ -662,69 +633,6 @@ export default async function PublicPlayerPage({
           accent={avgRating !== null}
         />
       </div>
-
-      {/* Attributes radar */}
-      <section className="mb-6">
-        <div className="flex items-baseline justify-between gap-3 mb-3">
-          <h2 className="font-display text-xl">Attributes</h2>
-          {overall !== null && (
-            <span className="text-[11px] uppercase tracking-wider text-slate-500">
-              Overall {overall}
-            </span>
-          )}
-        </div>
-
-        <div className="bg-neutral-900 border border-white/10 rounded-lg p-4">
-          {series.length === 0 ? (
-            <p className="text-slate-500 text-sm text-center py-10">
-              No attribute ratings recorded for this player yet.
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-col md:flex-row md:items-center gap-4">
-                <div className="w-full md:w-[26rem] mx-auto text-white">
-                  <RadarChart axes={ATTRIBUTE_AXES} series={series} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <RadarLegend series={series} />
-                  <dl className="mt-4 space-y-1.5">
-                    {ATTRIBUTE_AXES.map((label, i) => (
-                      <div
-                        key={label}
-                        className="flex items-center gap-3 text-sm"
-                      >
-                        <dt className="w-20 shrink-0 text-slate-400 text-xs uppercase tracking-wider">
-                          {label}
-                        </dt>
-                        <dd className="flex-1 flex items-center gap-2">
-                          <span className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                            <span
-                              className="block h-full rounded-full"
-                              style={{
-                                width: `${playerValues[i] ?? 0}%`,
-                                background: PLAYER_COLOR,
-                              }}
-                            />
-                          </span>
-                          <span className="w-8 text-right tabular-nums text-xs">
-                            {playerValues[i] ?? "—"}
-                          </span>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              </div>
-
-              <p className="mt-4 pt-3 border-t border-white/10 text-[11px] text-slate-500">
-                Attributes are scouting ratings for the player overall, so the
-                filters above do not change them — the stats and match log
-                they do change.
-              </p>
-            </>
-          )}
-        </div>
-      </section>
 
       {/* Career stats */}
       {careerStats.length > 0 && (

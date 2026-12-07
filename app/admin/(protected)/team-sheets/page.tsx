@@ -2,7 +2,8 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
 import { SheetCard } from "@/components/admin/SheetCard";
-import { approveSheet, declineSheet, reopenSheet } from "./actions";
+import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
+import { approveSheet, declineSheet, reopenSheet, deletePastSheet } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,19 @@ export default async function TeamSheetsPage({
     .in("status", ["submitted", "approved", "declined"])
     .order("submitted_at", { ascending: true, nullsFirst: false })
     .limit(100);
+
+  // Sheets for matches already gone by, for clearing out.
+  const { data: pastData } = await supabase
+    .from("team_sheets")
+    .select(
+      "sheet_id, status, team_id, team:team_id(name), fixture:fixture_id!inner(fixture_id, scheduled_date, home:home_team_id(name), away:away_team_id(name))"
+    )
+    .lt("fixture.scheduled_date", today)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const past = ((pastData ?? []) as any[]).sort((a, b) =>
+    (b.fixture?.scheduled_date ?? "").localeCompare(a.fixture?.scheduled_date ?? "")
+  );
 
   const rows = (data ?? []) as any[];
   const notMigrated = !!error && /team_sheets/.test(error.message);
@@ -143,6 +157,37 @@ export default async function TeamSheetsPage({
             </section>
           )}
         </>
+      )}
+
+      {past.length > 0 && (
+        <details id="past" className="mt-8 bg-white border border-slate-200 rounded-lg">
+          <summary className="cursor-pointer px-4 py-3 font-display text-lg text-navy-900">
+            Past matches ({past.length})
+          </summary>
+          <p className="text-xs text-slate-500 px-4 -mt-1 mb-2">
+            Sheets for matches already gone by. Deleting one removes the sheet;
+            if the match was played, its line-up stays on the match record.
+          </p>
+          <ul className="divide-y divide-slate-100">
+            {past.map((s) => (
+              <li key={s.sheet_id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="text-navy-900 truncate">
+                    {s.team?.name} — {s.fixture?.home?.name} v {s.fixture?.away?.name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {s.fixture?.scheduled_date} · {s.status}
+                  </p>
+                </div>
+                <DeleteRowButton
+                  id={`${s.fixture?.fixture_id}:${s.team_id}`}
+                  action={deletePastSheet}
+                  confirmText="Delete this old team sheet? If the match was played, the line-up stays on the match record."
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <p className="text-xs text-slate-400 mt-6">

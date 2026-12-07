@@ -76,6 +76,7 @@ const navSections = [
       { href: "/admin/documents", label: "Documents" },
       { href: "/admin/people", label: "Board & Committee" },
       { href: "/admin/partners", label: "Partners" },
+      { href: "/admin/history", label: "History" },
     ],
   },
   {

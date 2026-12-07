@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation, getAppUser } from "@/lib/auth";
+import { deleteOldTeamSheet as removeOldSheet } from "@/lib/deleteTeamSheet";
 
 type Outcome = { error: string } | { note: string };
 
@@ -91,4 +92,13 @@ export async function reopenSheet(sheetId: string) {
 
   revalidatePath(PAGE);
   redirect(`${PAGE}?${new URLSearchParams(outcome as any)}`);
+}
+
+/** Deletes a sheet for a match already in the past. id is "fixtureId:teamId". */
+export async function deletePastSheet(id: string) {
+  await requireFederation();
+  const [fixtureId, teamId] = id.split(":");
+  const outcome = await removeOldSheet(fixtureId, teamId);
+  revalidatePath(PAGE);
+  redirect(`${PAGE}?${new URLSearchParams(outcome as any)}#past`);
 }

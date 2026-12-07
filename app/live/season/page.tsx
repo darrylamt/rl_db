@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { createPublicClient } from "@/lib/supabase/server";
-import { getLeagueTables } from "@/lib/leagueTable";
+import { getHonours } from "@/lib/honours";
 import { getRecords } from "@/lib/records";
 import { Avatar } from "@/components/Avatar";
 
@@ -21,35 +21,10 @@ export default async function SeasonReviewPage({ searchParams }: { searchParams?
   const season = searchParams?.season && seasons.includes(searchParams.season) ? searchParams.season : seasons[0] ?? null;
   const theseComps = ((comps ?? []) as any[]).filter((c) => c.season === season);
 
-  const [{ rows, playoffs }, records] = await Promise.all([
-    getLeagueTables(supabase, theseComps.map((c) => c.competition_id)),
+  const [honours, records] = await Promise.all([
+    getHonours(supabase, theseComps),
     getRecords(season, null, null),
   ]);
-
-  // The champion is whoever won the final, if there was one; otherwise the
-  // top of the table.
-  const honours = theseComps.map((c) => {
-    const table = rows.filter((r) => r.competition_id === c.competition_id);
-    const final = playoffs
-      .filter((p) => p.competition_id === c.competition_id && /final/i.test(p.round ?? "") && !/semi|quarter/i.test(p.round ?? ""))
-      .find((p) => p.home_score != null && p.away_score != null && p.home_score !== p.away_score);
-    let champion: { name: string; logo: string | null } | null = null;
-    let runnerUp: { name: string; logo: string | null } | null = null;
-    let how = "";
-    if (final && final.home && final.away) {
-      const homeWon = (final.home_score ?? 0) > (final.away_score ?? 0);
-      const w = homeWon ? final.home : final.away;
-      const l = homeWon ? final.away : final.home;
-      champion = { name: w.name, logo: w.logo_url };
-      runnerUp = { name: l.name, logo: l.logo_url };
-      how = `Won the final ${Math.max(final.home_score!, final.away_score!)}–${Math.min(final.home_score!, final.away_score!)}`;
-    } else if (table.length && table[0].played > 0) {
-      champion = { name: table[0].team_name, logo: table[0].logo_url };
-      runnerUp = table[1] ? { name: table[1].team_name, logo: table[1].logo_url } : null;
-      how = `Top of the table, ${table[0].league_points} points from ${table[0].played}`;
-    }
-    return { comp: c, champion, runnerUp, how, played: table.reduce((n, r) => n + r.played, 0) / 2 };
-  }).filter((h) => h.champion);
 
   const boards = records.playerBoards.filter((b) => ["try", "points", "tackle", "appearances", "conversion", "line_break"].includes(b.key) && b.leaders.length);
   const clubBoards = records.clubBoards.filter((b) => b.leaders.length).slice(0, 3);

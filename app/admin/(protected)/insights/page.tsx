@@ -10,11 +10,12 @@ import { GRADES, getInsights } from "@/lib/insights";
 export const dynamic = "force-dynamic";
 
 // A grade keeps its colour on every chart here: men blue, women orange,
-// youth aqua. Colour follows the thing, never its rank.
+// youth boys aqua, youth girls yellow. Colour follows the thing, never its rank.
 const GRADE_COLOR: Record<string, string> = {
   men: "var(--viz-series-1)",
   women: "var(--viz-series-2)",
-  youth: "var(--viz-series-3)",
+  youth_boys: "var(--viz-series-3)",
+  youth_girls: "var(--viz-series-4)",
 };
 const SCORING_COLOR: Record<string, { color: string; ink: "light" | "dark" }> = {
   try: { color: "var(--viz-series-1)", ink: "light" },
@@ -71,10 +72,11 @@ export default async function InsightsPage({
           title="Matches played each season"
           subtitle="Completed matches, split by grade"
           table={{
-            columns: ["Season", "Men", "Women", "Youth", "Total"],
+            columns: ["Season", ...GRADES.map((g) => g.label), "Total"],
             rows: d.seasons.map((s, i) => {
               const r = d.matchesBySeason[i];
-              return [s, r.men, r.women, r.youth, r.men + r.women + r.youth];
+              const cells = GRADES.map((g) => r[g.key] ?? 0);
+              return [s, ...cells, cells.reduce((a, b) => a + b, 0)];
             }),
           }}
         >

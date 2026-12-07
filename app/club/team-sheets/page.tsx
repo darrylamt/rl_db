@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireClub } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Pagination } from "@/components/admin/Pagination";
+import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
+import { deleteOldTeamSheet } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +38,7 @@ function stillToPlay(f: any): boolean {
 export default async function ClubTeamSheetsPage({
   searchParams,
 }: {
-  searchParams?: { page?: string };
+  searchParams?: { page?: string; error?: string; note?: string };
 }) {
   const { teamId } = await requireClub();
   const supabase = createAdminClient();
@@ -83,7 +85,13 @@ export default async function ClubTeamSheetsPage({
   );
 
   const all = ((fixtures ?? []) as any[])
-    .filter((f) => stillToPlay(f) || needsWork.has(f.fixture_id))
+    // A match whose date has gone by is only listed while its sheet is
+    // still open, so deleting an old sheet takes it off the list.
+    .filter(
+      (f) =>
+        (stillToPlay(f) && (f.scheduled_date ?? "9999") >= today) ||
+        needsWork.has(f.fixture_id)
+    )
     .sort((a, b) => (a.scheduled_date ?? "").localeCompare(b.scheduled_date ?? ""));
 
   const PAGE_SIZE = 10;
@@ -100,6 +108,17 @@ export default async function ClubTeamSheetsPage({
           match-day recorder works from the names you give here.
         </p>
       </div>
+
+      {searchParams?.error && (
+        <div className="bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2.5 rounded mb-4">
+          {searchParams.error}
+        </div>
+      )}
+      {searchParams?.note && (
+        <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm px-3 py-2.5 rounded mb-4">
+          {searchParams.note}
+        </div>
+      )}
 
       {notMigrated && (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded mb-4">
@@ -170,14 +189,24 @@ export default async function ClubTeamSheetsPage({
                     </div>
                   </div>
                 </Link>
-                {status === "approved" && (
-                  <Link
-                    href={`/print/team-sheet/${f.fixture_id}`}
-                    className="inline-block mt-1 ml-1 text-xs font-medium text-emerald-800 hover:underline"
-                  >
-                    Print approved sheet →
-                  </Link>
-                )}
+                <div className="flex items-center gap-4 mt-1 ml-1">
+                  {status === "approved" && (
+                    <Link
+                      href={`/print/team-sheet/${f.fixture_id}`}
+                      className="text-xs font-medium text-emerald-800 hover:underline"
+                    >
+                      Print approved sheet →
+                    </Link>
+                  )}
+                  {sheet && (f.scheduled_date ?? "9999") < today && (
+                    <DeleteRowButton
+                      id={f.fixture_id}
+                      action={deleteOldTeamSheet}
+                      label="Delete old sheet"
+                      confirmText="Delete this old team sheet? If the match was played, the line-up stays on the match record."
+                    />
+                  )}
+                </div>
               </li>
             );
           })}

@@ -6,13 +6,6 @@ import { Announcements } from "@/components/portal/Announcements";
 import { openFitness, describeFitness } from "@/lib/fitness";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
-import { RadarChart } from "@/components/RadarChart";
-import {
-  ATTRIBUTE_AXES,
-  attributeValues,
-  hasAttributes,
-  attributeAverage,
-} from "@/lib/attributes";
 import {
   remaining,
   liveContract,
@@ -160,7 +153,6 @@ export default async function PlayerHomePage({
   const name =
     `${p?.first_name ?? ""} ${p?.last_name ?? ""}`.trim() || "Player";
   const teamName = (Array.isArray(p?.team) ? p.team[0] : p?.team)?.name;
-  const overall = attributeAverage(p);
   const notices = await announcementsFor("players", p?.team_id ?? null);
   // What a medic or the club has logged about their fitness, if anything.
   const myFitness = (await openFitness(supabase, [playerId])).get(playerId)?.[0] ?? null;
@@ -396,35 +388,6 @@ export default async function PlayerHomePage({
         <Stat label="Tries" value={tally.get("try") ?? 0} />
         <Stat label="Avg rating" value={avgRating} />
       </div>
-
-      {/* Attributes */}
-      {hasAttributes(p) && (
-        <section>
-          <div className="flex items-baseline justify-between gap-3 mb-3">
-            <h2 className="font-display text-xl">Attributes</h2>
-            {overall != null && (
-              <span className="text-xs uppercase tracking-wider text-slate-500">
-                Overall {overall}
-              </span>
-            )}
-          </div>
-          <div className="bg-neutral-900 border border-white/10 rounded-lg p-4">
-            <RadarChart
-              axes={ATTRIBUTE_AXES}
-              series={[
-                {
-                  label: name,
-                  values: attributeValues(p).map((v) => v ?? 0),
-                  color: "#c8102e",
-                },
-              ]}
-            />
-          </div>
-          <p className="text-xs text-slate-500 mt-2">
-            Set by the federation. Speak to your club if you think one is wrong.
-          </p>
-        </section>
-      )}
 
       {/* Everything on record */}
       <section>

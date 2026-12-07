@@ -105,7 +105,7 @@ export default async function EditPlayerPage({ params }: { params: { id: string 
           Scouting Attributes
         </h2>
         <p className="text-xs text-slate-500 mb-3">
-          Drives the radar chart on the public player page.
+          Kept on record for the federation only. They are no longer shown as a chart anywhere.
         </p>
         <AttributeFields
           defaults={{

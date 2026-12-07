@@ -15,7 +15,7 @@ export default async function SeasonCardPage({ searchParams }: { searchParams?: 
     <div className="grid gap-4">
       <div>
         <h1 className="font-display text-2xl font-bold">Your season card</h1>
-        <p className="text-sm text-slate-400 mt-1">Your season in one picture. Download it and post it on WhatsApp, Instagram or anywhere.</p>
+        <p className="text-sm text-slate-400 mt-1">Your season in one picture, with the club you played for that year and any trophies. Career shows every club you have played for. Download it and post it on WhatsApp, Instagram or anywhere.</p>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {seasons.map((s) => (

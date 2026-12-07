@@ -14,6 +14,7 @@ function payload(fd: FormData) {
   return {
     name: str(fd, "name"),
     season: str(fd, "season"),
+    division: (["men", "women", "youth_boys", "youth_girls"].includes(str(fd, "division") ?? "") ? str(fd, "division") : "men") as string,
     type: str(fd, "type"),
     status: str(fd, "status") ?? "upcoming",
     start_date: str(fd, "start_date"),

@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/admin/Breadcrumb";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchLineupAppearances } from "@/lib/appearances";
-import { RadarChart } from "@/components/RadarChart";
-import { ATTRIBUTE_AXES, attributeAverage, attributeValues, hasAttributes } from "@/lib/attributes";
 import {
   formatOf,
   formatLabel,
@@ -404,61 +402,6 @@ export default async function PlayerDetailPage({
         </div>
       </section>
 
-      {/* Scouting attributes — the radar chart fans see on the public page */}
-      <section className="mb-8">
-        <div className="flex items-baseline justify-between gap-3 mb-3">
-          <h2 className="font-display text-xl font-bold text-navy-900">
-            Attributes
-          </h2>
-          <Link
-            href={`/admin/players/${playerId}`}
-            className="text-xs text-navy-700 hover:underline"
-          >
-            Edit attributes →
-          </Link>
-        </div>
-        {hasAttributes(player) ? (
-          <div className="bg-neutral-950 rounded-lg p-4 text-white flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-full sm:w-72 mx-auto">
-              <RadarChart
-                axes={ATTRIBUTE_AXES}
-                series={[
-                  {
-                    label: `${player.first_name} ${player.last_name}`,
-                    values: attributeValues(player),
-                    color: "#c81e1e",
-                  },
-                ]}
-              />
-            </div>
-            <dl className="flex-1 space-y-1.5">
-              {ATTRIBUTE_AXES.map((label, i) => (
-                <div key={label} className="flex items-center gap-3 text-sm">
-                  <dt className="w-20 shrink-0 text-slate-400 text-xs uppercase tracking-wider">
-                    {label}
-                  </dt>
-                  <dd className="tabular-nums">
-                    {attributeValues(player)[i] ?? "—"}
-                  </dd>
-                </div>
-              ))}
-              <div className="pt-1.5 text-xs text-slate-400">
-                Overall {attributeAverage(player)}
-              </div>
-            </dl>
-          </div>
-        ) : (
-          <p className="text-slate-500 text-sm bg-white border border-slate-200 rounded-lg px-4 py-6 text-center">
-            No attributes entered yet.{" "}
-            <Link
-              href={`/admin/players/${playerId}`}
-              className="text-navy-700 hover:underline"
-            >
-              Add them →
-            </Link>
-          </p>
-        )}
-      </section>
 
       {/* H2H */}
       <section className="mb-8">

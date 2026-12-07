@@ -25,6 +25,10 @@ export type PlayerMatch = {
   reasons: Rating["reasons"];
   points: number;
   tries: number;
+  conversions: number;
+  /** The club the player turned out for in this match. */
+  teamId: string | null;
+  competitionId: string | null;
 };
 
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
@@ -53,7 +57,7 @@ export async function getPlayerMatches(playerId: string): Promise<{ matches: Pla
 
   const { data: fixtures } = await supabase
     .from("fixtures")
-    .select("fixture_id, scheduled_date, home_team_id, away_team_id, home:home_team_id(name), away:away_team_id(name), competition:competition_id(name, season, division), result:match_results(home_score, away_score)")
+    .select("fixture_id, competition_id, scheduled_date, home_team_id, away_team_id, home:home_team_id(name), away:away_team_id(name), competition:competition_id(name, season, division), result:match_results(home_score, away_score)")
     .in("fixture_id", ids);
   const manual = new Map(((stored ?? []) as any[]).map((r) => [r.fixture_id, Number(r.rating)]));
 
@@ -67,10 +71,12 @@ export async function getPlayerMatches(playerId: string): Promise<{ matches: Pla
     const hand = manual.get(f.fixture_id);
     let points = 0;
     let tries = 0;
+    let conversions = 0;
     for (const e of ev) {
       const t = normaliseType(e.event_type);
       points += EVENT_POINTS[t] ?? 0;
       if (t === "try") tries++;
+      if (t === "conversion") conversions++;
     }
     return {
       fixtureId: f.fixture_id,
@@ -87,6 +93,9 @@ export async function getPlayerMatches(playerId: string): Promise<{ matches: Pla
       reasons: r.reasons,
       points,
       tries,
+      conversions,
+      teamId: team ?? null,
+      competitionId: f.competition_id ?? null,
     };
   });
   matches.sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")));
@@ -102,6 +111,7 @@ export function seasonTotals(matches: PlayerMatch[], season: string | null) {
   return {
     appearances: list.length,
     tries: list.reduce((n, m) => n + m.tries, 0),
+    conversions: list.reduce((n, m) => n + m.conversions, 0),
     points: list.reduce((n, m) => n + m.points, 0),
     wins: list.filter((m) => m.ourScore != null && m.theirScore != null && m.ourScore > m.theirScore).length,
     avgRating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 10) / 10 : null,

@@ -9,24 +9,28 @@ import { normaliseType } from "@/lib/matchStats";
  * page is opened. A result entered now shows here within five minutes.
  */
 
-export type Grade = "men" | "women" | "youth";
+export type Grade = "men" | "women" | "youth_boys" | "youth_girls";
 export const GRADES: { key: Grade; label: string }[] = [
   { key: "men", label: "Men" },
   { key: "women", label: "Women" },
-  { key: "youth", label: "Youth" },
+  { key: "youth_boys", label: "Youth Boys" },
+  { key: "youth_girls", label: "Youth Girls" },
 ];
 
 function gradeOfDivision(division: string | null | undefined): Grade {
   const d = (division ?? "men").toLowerCase();
   if (d.startsWith("women")) return "women";
-  if (d.startsWith("youth")) return "youth";
+  if (d.startsWith("youth")) return d.includes("girl") ? "youth_girls" : "youth_boys";
   return "men";
 }
 
 /** Category first ("senior_men", "Senior Men", "youth"), then gender. */
 function gradeOfPlayer(p: { category?: string | null; gender?: string | null }): Grade | null {
   const c = (p.category ?? "").toLowerCase().replace(/\s+/g, "_");
-  if (c.startsWith("youth")) return "youth";
+  if (c.startsWith("youth")) {
+    const g = (p.gender ?? "").toLowerCase();
+    return c.includes("girl") || g === "female" ? "youth_girls" : "youth_boys";
+  }
   if (c.includes("women")) return "women";
   if (c.includes("men")) return "men";
   const g = (p.gender ?? "").toLowerCase();
@@ -81,7 +85,7 @@ export async function getInsights(seasonParam?: string | null) {
   // --- Across every season -------------------------------------------------
 
   const matchesBySeason = seasons.map((s) => {
-    const row: Record<string, number> = { men: 0, women: 0, youth: 0 };
+    const row: Record<string, number> = { men: 0, women: 0, youth_boys: 0, youth_girls: 0 };
     for (const f of played) if (f.season === s) row[f.grade]++;
     return row;
   });
@@ -98,7 +102,7 @@ export async function getInsights(seasonParam?: string | null) {
     return { avg: Math.round(avg * 10) / 10, matches: totals.length };
   });
 
-  const playersByGrade: Record<Grade | "unset", number> = { men: 0, women: 0, youth: 0, unset: 0 };
+  const playersByGrade: Record<Grade | "unset", number> = { men: 0, women: 0, youth_boys: 0, youth_girls: 0, unset: 0 };
   for (const p of players) playersByGrade[gradeOfPlayer(p) ?? "unset"]++;
   const activePlayers = players.filter((p) => String(p.playing_status ?? "").toLowerCase() === "active").length;
 

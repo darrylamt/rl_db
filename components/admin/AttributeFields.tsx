@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RadarChart } from "@/components/RadarChart";
-import { ATTRIBUTE_AXES, PLAYER_ATTRIBUTES } from "@/lib/attributes";
+import { PLAYER_ATTRIBUTES } from "@/lib/attributes";
 
 /**
  * The five scouting attributes, with a live preview of the radar chart fans
@@ -75,7 +74,7 @@ export function AttributeFields({
         ))}
         <p className="text-xs text-slate-500">
           0–100 each. Leave a field blank to mark it not rated — blank is not the
-          same as 0, and a player with nothing entered shows no chart at all.
+          same as 0.
           {average !== null && (
             <span className="text-navy-700 font-medium">
               {" "}
@@ -85,20 +84,6 @@ export function AttributeFields({
         </p>
       </div>
 
-      <div className="bg-neutral-950 rounded-lg p-2 text-white w-full md:w-64 shrink-0">
-        {entered.length > 0 ? (
-          <RadarChart
-            axes={ATTRIBUTE_AXES}
-            series={[
-              { label: "Preview", values: parsed, color: "#c81e1e" },
-            ]}
-          />
-        ) : (
-          <p className="text-slate-500 text-xs text-center py-16 px-3">
-            Enter attributes to preview the chart.
-          </p>
-        )}
-      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { writeWithOptionalColumns } from "@/lib/optionalColumns";
 import { requireClub, getAppUser } from "@/lib/auth";
 import { openFitness } from "@/lib/fitness";
+import { deleteOldTeamSheet as removeOldSheet } from "@/lib/deleteTeamSheet";
 
 type Outcome = { error: string } | { note: string };
 
@@ -247,4 +248,12 @@ export async function withdrawTeamSheet(fixtureId: string) {
 
   revalidatePath(`/club/team-sheets/${fixtureId}`);
   redirect(`/club/team-sheets/${fixtureId}?${new URLSearchParams(outcome as any)}`);
+}
+
+/** Deletes the club's sheet for a match already in the past. */
+export async function deleteOldTeamSheet(fixtureId: string) {
+  const { teamId } = await ownedFixture(fixtureId);
+  const outcome = await removeOldSheet(fixtureId, teamId);
+  revalidatePath("/club/team-sheets");
+  redirect(`/club/team-sheets?${new URLSearchParams(outcome as any)}`);
 }

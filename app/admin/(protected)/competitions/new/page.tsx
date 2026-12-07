@@ -1,4 +1,5 @@
 import { FormShell, Field, Input, Select } from "@/components/admin/FormShell";
+import { UploadOrLink } from "@/components/admin/UploadOrLink";
 import { createCompetition } from "../actions";
 
 const TYPES = ["League","Cup","Tournament","Friendly","International"];
@@ -10,7 +11,15 @@ export default function NewCompetitionPage() {
       <Field label="Name">
         <Input name="name" required placeholder="Ghana Rugby League Championship" />
       </Field>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <Field label="Grade">
+          <Select name="division" defaultValue={"men"}>
+            <option value="men">Men</option>
+            <option value="women">Women</option>
+            <option value="youth_boys">Youth Boys</option>
+            <option value="youth_girls">Youth Girls</option>
+          </Select>
+        </Field>
         <Field label="Season">
           <Input name="season" placeholder="2026" />
         </Field>
@@ -38,11 +47,11 @@ export default function NewCompetitionPage() {
         <Input name="slug" placeholder="mens-13s-championship" />
       </Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Logo" hint="Path or URL, e.g. /competitions/m13c.png">
-          <Input name="logo_url" />
+        <Field label="Logo" hint="Upload, or a path such as /competitions/m13c.png">
+          <UploadOrLink urlName="logo_url" bucket="content-images" prefix="competitions" urlPlaceholder="/competitions/m13c.png" />
         </Field>
-        <Field label="Banner" hint="Wide image for the competition header">
-          <Input name="banner_url" />
+        <Field label="Banner" hint="Wide picture across the top of the competition page on rlghana.com. Used for every season of this competition unless a season has its own.">
+          <UploadOrLink urlName="banner_url" bucket="content-images" prefix="competitions" />
         </Field>
       </div>
 
