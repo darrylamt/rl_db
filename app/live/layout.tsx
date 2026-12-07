@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { liveShare } from "@/lib/liveShare";
-import { LiveNav } from "@/components/live/LiveNav";
+import { LiveNav, LiveBurger } from "@/components/live/LiveNav";
 
 // Public match centre. Nothing here links to /admin or /enter — this is the
 // address that gets handed to fans.
@@ -17,7 +17,7 @@ export default function LiveLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-neutral-950 text-white flex flex-col pb-16 md:pb-0">
+    <div className="min-h-screen bg-neutral-950 text-white flex flex-col">
       {/* Ghana flag accent strip */}
       <div className="flex h-1 w-full">
         <div className="flex-1 bg-ghanaRed-500" />
@@ -44,6 +44,7 @@ export default function LiveLayout({
               </span>
             </span>
           </Link>
+          <LiveBurger />
         </div>
         <LiveNav />
       </header>
