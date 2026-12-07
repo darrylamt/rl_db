@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { liveShare } from "@/lib/liveShare";
+import { LiveNav } from "@/components/live/LiveNav";
 
 // Public match centre. Nothing here links to /admin or /enter — this is the
 // address that gets handed to fans.
@@ -16,7 +17,7 @@ export default function LiveLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-neutral-950 text-white flex flex-col">
+    <div className="min-h-screen bg-neutral-950 text-white flex flex-col pb-16 md:pb-0">
       {/* Ghana flag accent strip */}
       <div className="flex h-1 w-full">
         <div className="flex-1 bg-ghanaRed-500" />
@@ -43,45 +44,8 @@ export default function LiveLayout({
               </span>
             </span>
           </Link>
-          <nav className="ml-auto flex gap-1 min-w-0 overflow-x-auto [scrollbar-width:none]">
-            <Link
-              href="/live/standings"
-              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5"
-            >
-              Table
-            </Link>
-            <Link
-              href="/live/values"
-              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5"
-            >
-              Values
-            </Link>
-            <Link
-              href="/live/records"
-              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5"
-            >
-              Records
-            </Link>
-            <Link
-              href="/live/season"
-              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5 whitespace-nowrap"
-            >
-              Season
-            </Link>
-            <Link
-              href="/live/discipline"
-              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5 whitespace-nowrap"
-            >
-              Discipline
-            </Link>
-            <Link
-              href="/live/officials"
-              className="px-3 py-1.5 rounded text-xs text-slate-300 hover:text-ghanaYellow-500 hover:bg-white/5 whitespace-nowrap"
-            >
-              Officials
-            </Link>
-          </nav>
         </div>
+        <LiveNav />
       </header>
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 md:py-8">
