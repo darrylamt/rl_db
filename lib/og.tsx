@@ -142,6 +142,15 @@ export async function render(node: React.ReactElement) {
   });
 }
 
+/** Any size, not cached: for private, per-person images such as a season card. */
+export async function renderSized(node: React.ReactElement, size: { width: number; height: number }) {
+  return new ImageResponse(node, {
+    ...size,
+    fonts: await loadFonts(),
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+
 /** A number with its label underneath, for the stats row. */
 export function Stat({ value, label }: { value: string | number; label: string }) {
   return (

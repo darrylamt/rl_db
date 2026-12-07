@@ -3,6 +3,7 @@ import { getPlayerValue } from "@/lib/playerValue";
 import { requirePlayer } from "@/lib/auth";
 import { announcementsFor } from "@/lib/announcements";
 import { Announcements } from "@/components/portal/Announcements";
+import { openFitness, describeFitness } from "@/lib/fitness";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { RadarChart } from "@/components/RadarChart";
@@ -161,10 +162,21 @@ export default async function PlayerHomePage({
   const teamName = (Array.isArray(p?.team) ? p.team[0] : p?.team)?.name;
   const overall = attributeAverage(p);
   const notices = await announcementsFor("players", p?.team_id ?? null);
+  // What a medic or the club has logged about their fitness, if anything.
+  const myFitness = (await openFitness(supabase, [playerId])).get(playerId)?.[0] ?? null;
 
   return (
     <div className="grid gap-6">
       <Announcements items={notices} dark />
+      {myFitness && (
+        <div className={`rounded-lg border px-4 py-3 text-sm ${myFitness.status === "out" ? "border-red-700 bg-red-900/30 text-red-200" : "border-amber-700 bg-amber-900/20 text-amber-200"}`}>
+          <p className="font-medium">{describeFitness(myFitness)}</p>
+          <p className="text-xs opacity-80 mt-0.5">
+            {myFitness.status === "out" ? "You cannot be named on a team sheet until you are cleared." : "Your club will check your fitness before naming you."}
+            {myFitness.notes ? ` ${myFitness.notes}` : ""}
+          </p>
+        </div>
+      )}
       {searchParams?.error && (
         <div className="bg-red-900/30 border border-red-700 text-red-200 text-sm px-3 py-2.5 rounded">
           {searchParams.error}

@@ -3,7 +3,7 @@ import { getPlayerValue } from "@/lib/playerValue";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { remaining, describeLength, monthsBetween, liveContract, type Contract } from "@/lib/contracts";
-import { answerBid, requestMove, withdrawMoveRequest } from "./actions";
+import { answerBid, requestMove, withdrawMoveRequest, setTransferInterest } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,7 @@ export default async function PlayerTransfersPage({
       supabase
         .from("transfer_requests")
         .select(
-          "request_id, kind, loan_until, status, message, club_note, review_note, requested_at, from_team:from_team_id(name, logo_url), to_team:to_team_id(name, logo_url)"
+          "request_id, kind, loan_until, status, message, club_note, review_note, requested_at, player_interest, from_team:from_team_id(name, logo_url), to_team:to_team_id(name, logo_url)"
         )
         .eq("player_id", playerId)
         .order("requested_at", { ascending: false }),
@@ -271,7 +271,7 @@ export default async function PlayerTransfersPage({
               <h2 className="font-display text-xl mb-3">Approaches for you</h2>
               <ul className="bg-neutral-900 border border-white/10 rounded-lg divide-y divide-white/5">
                 {otherBids.slice(0, 10).map((b) => (
-                  <li key={b.request_id} className="px-4 py-2.5 text-sm flex justify-between gap-3">
+                  <li key={b.request_id} className="px-4 py-2.5 text-sm flex flex-wrap justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block truncate">
                         {b.to_team?.name}
@@ -297,6 +297,20 @@ export default async function PlayerTransfersPage({
                         ? "you said no"
                         : b.status}
                     </span>
+                    {/* While your club decides, say whether you want it. */}
+                    {b.status === "with_club" && (
+                      <div className="basis-full flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-slate-400">
+                          {b.player_interest === "interested" ? "You said you are interested." : b.player_interest === "not_interested" ? "You said you are not interested." : "Would you want this move?"}
+                        </span>
+                        <form action={setTransferInterest.bind(null, b.request_id, "interested")}>
+                          <button className={`px-2.5 py-1 rounded border ${b.player_interest === "interested" ? "bg-emerald-600 border-emerald-600 text-white" : "border-white/20 text-slate-200 hover:border-white/50"}`}>Interested</button>
+                        </form>
+                        <form action={setTransferInterest.bind(null, b.request_id, "not_interested")}>
+                          <button className={`px-2.5 py-1 rounded border ${b.player_interest === "not_interested" ? "bg-red-700 border-red-700 text-white" : "border-white/20 text-slate-200 hover:border-white/50"}`}>Not interested</button>
+                        </form>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

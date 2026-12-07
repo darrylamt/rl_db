@@ -466,9 +466,9 @@ function Back({ d, logo, qr, sig }: { d: IdCardData; logo: string; qr: string; s
 
 /** One side of a card as a PNG. Never cached: it carries today's status. */
 /** `signature` overrides the saved one, for previews and examples. */
-export async function renderIdCard(d: IdCardData, side: "front" | "back", opts?: { signature?: Sig }) {
+export async function renderIdCard(d: IdCardData, side: "front" | "back", opts?: { signature?: Sig; digital?: boolean }) {
   const logo = await federationCrest();
-  const node =
+  const card =
     side === "front" ? (
       <Front d={d} logo={logo} />
     ) : (
@@ -482,5 +482,22 @@ export async function renderIdCard(d: IdCardData, side: "front" | "back", opts?:
         })()}
       />
     );
+  // The copy a player sees in their portal carries a band across it, so a
+  // screenshot or a print of it is plainly not the issued card.
+  const node = opts?.digital ? (
+    <div style={{ display: "flex", position: "relative", width: CARD.width, height: CARD.height }}>
+      {card}
+      <div
+        style={{
+          position: "absolute", left: 0, right: 0, top: CARD.height / 2 - 34, height: 68,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: "rgba(200,16,46,0.82)", color: "#ffffff", fontSize: 30, letterSpacing: 6,
+          transform: "rotate(-8deg)",
+        }}
+      >
+        DIGITAL COPY · NOT VALID IF PRINTED
+      </div>
+    </div>
+  ) : card;
   return new ImageResponse(node, { ...CARD, fonts: await loadFonts(), headers: { "Cache-Control": "private, no-store" } });
 }

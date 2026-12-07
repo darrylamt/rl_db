@@ -133,3 +133,23 @@ export async function withdrawMoveRequest(requestId: string) {
 
   done(error ? { error: describe(error.message) } : { note: "Request withdrawn." });
 }
+
+/**
+ * Says whether you would want the move, while your club is still deciding.
+ *
+ * Not the final answer — that still comes once the clubs agree — but both
+ * clubs see it, so neither wastes time on a move you would turn down.
+ */
+export async function setTransferInterest(requestId: string, interest: "interested" | "not_interested") {
+  const { playerId } = await requirePlayer();
+  const supabase = createAdminClient();
+  const { data: bid } = await supabase.from("transfer_requests").select("player_id, status").eq("request_id", requestId).maybeSingle();
+  if (!bid || (bid as any).player_id !== playerId) done({ error: "That approach is not for you." });
+  if (!["with_club", "with_player"].includes((bid as any).status)) done({ error: "That approach is already decided." });
+  if (!["interested", "not_interested"].includes(interest)) done({ error: "Unknown answer." });
+  const { error } = await supabase
+    .from("transfer_requests")
+    .update({ player_interest: interest, player_interest_at: new Date().toISOString() })
+    .eq("request_id", requestId);
+  done(error ? { error: error.message } : { note: interest === "interested" ? "Both clubs can see you are interested." : "Both clubs can see you are not interested." });
+}

@@ -7,6 +7,9 @@ export const dynamic = "force-dynamic";
 
 const NAV = [
   { href: "/player", label: "My profile" },
+  { href: "/player/ratings", label: "Ratings" },
+  { href: "/player/card", label: "Season card" },
+  { href: "/player/id", label: "ID card" },
   { href: "/player/transfers", label: "Transfers" },
   { href: "/player/availability", label: "Availability" },
 ];
@@ -59,7 +62,7 @@ export default async function PlayerLayout({
             </button>
           </form>
         </div>
-        <nav className="max-w-3xl mx-auto px-2 flex gap-1">
+        <nav className="max-w-3xl mx-auto px-2 flex gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {NAV.map((n) => (
             <Link
               key={n.href}
