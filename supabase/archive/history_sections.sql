@@ -19,3 +19,4 @@ do $$ begin
   end if;
 end $$;
 grant select on history_sections to anon, authenticated;
+grant all on history_sections to service_role;

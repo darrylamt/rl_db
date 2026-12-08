@@ -21,10 +21,12 @@ export default async function HistoryAdminPage() {
       <p className="text-sm text-slate-500 mb-4 -mt-2 max-w-2xl">
         The federation&rsquo;s story on the History page of rlghana.com, one section per period, in the order below.
       </p>
-      {error && /history_sections/.test(error.message) ? (
+      {error && /does not exist|relation/i.test(error.message) ? (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded">
           Run <code className="font-mono">supabase/archive/history_sections.sql</code> to turn this on.
         </div>
+      ) : error ? (
+        <div className="bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2.5 rounded">{error.message}</div>
       ) : rows.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center text-slate-500">No sections yet.</div>
       ) : (
