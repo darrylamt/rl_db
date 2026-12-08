@@ -9,7 +9,7 @@ const PAGE = "/admin/transfer-requests";
 
 function describe(message: string) {
   if (/transfer_settings|transfer_windows/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Run supabase/transfer_window.sql first.";
+    return "Run supabase/archive/transfer_window.sql first.";
   }
   if (/a_window_must_end_after_it_starts/.test(message)) {
     return "A window has to close on or after the day it opens.";

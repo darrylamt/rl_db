@@ -1,5 +1,5 @@
 // Manually-scouted player attributes, 0–100 each. Order defines the radar
-// chart axes clockwise from the top — see supabase/player_attributes.sql.
+// chart axes clockwise from the top — see supabase/archive/player_attributes.sql.
 
 export const PLAYER_ATTRIBUTES = [
   { key: "attr_strength", label: "Strength" },

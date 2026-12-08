@@ -119,7 +119,7 @@ export default async function PlayerTransfersPage({
 
       {notMigrated ? (
         <div className="bg-amber-900/25 border border-amber-700 text-amber-200 text-sm px-3 py-2.5 rounded">
-          Run <code className="font-mono">supabase/player_in_the_transfer.sql</code> to
+          Run <code className="font-mono">supabase/archive/player_in_the_transfer.sql</code> to
           turn this on.
         </div>
       ) : (

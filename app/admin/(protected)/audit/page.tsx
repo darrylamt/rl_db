@@ -109,8 +109,8 @@ export default async function AuditPage({
           {error.message}
           <span className="block text-xs mt-1">
             If this says audit_log does not exist, run
-            supabase/account_holds_and_audit.sql, then
-            supabase/audit_all_changes.sql.
+            supabase/archive/account_holds_and_audit.sql, then
+            supabase/archive/audit_all_changes.sql.
           </span>
         </div>
       )}

@@ -132,7 +132,7 @@ export function MatchSheets({
 
       {!ready && (
         <p className="text-xs text-amber-600 mb-4">
-          Not set up yet: run <code>supabase/match_sheets.sql</code> in Supabase first.
+          Not set up yet: run <code>supabase/archive/match_sheets.sql</code> in Supabase first.
         </p>
       )}
 

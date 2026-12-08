@@ -25,7 +25,7 @@ export type MatchDocument = {
 
 export type MatchDocumentsRead = {
   documents: MatchDocument[];
-  /** False until supabase/match_sheets.sql has been run. */
+  /** False until supabase/archive/match_sheets.sql has been run. */
   ready: boolean;
 };
 
@@ -78,7 +78,7 @@ export async function addMatchDocument(
     });
     if (error?.code === "23505") return { error: "That sheet is already on this match." };
     if (error?.code === "42P01" || error?.code === "PGRST205") {
-      return { error: "Match sheets aren't set up yet — run supabase/match_sheets.sql." };
+      return { error: "Match sheets aren't set up yet — run supabase/archive/match_sheets.sql." };
     }
     if (error) return { error: error.message };
 

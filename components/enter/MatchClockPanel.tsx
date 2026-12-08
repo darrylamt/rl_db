@@ -68,7 +68,7 @@ export function MatchClockPanel({
     if (error) {
       setError(
         /column .* does not exist/i.test(error.message)
-          ? "The clock needs supabase/match_clock.sql to be run first."
+          ? "The clock needs supabase/archive/match_clock.sql to be run first."
           : error.message
       );
       return;

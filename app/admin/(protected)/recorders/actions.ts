@@ -103,7 +103,7 @@ async function attemptCreate(fd: FormData): Promise<Outcome> {
 /** Turns the one database error worth explaining into plain words. */
 function describe(message: string) {
   if (/app_users_role_check/.test(message)) {
-    return "The database does not know the recorder role yet — run supabase/recorder_accounts.sql first.";
+    return "The database does not know the recorder role yet — run supabase/archive/recorder_accounts.sql first.";
   }
   return message;
 }
@@ -252,7 +252,7 @@ export async function releaseAccount(userId: string) {
 /** The one database error here worth explaining. */
 function missingHoldColumns(message: string) {
   if (/status|held_reason|held_at/.test(message) && /column/i.test(message)) {
-    return "Holds need supabase/account_holds_and_audit.sql to be run first.";
+    return "Holds need supabase/archive/account_holds_and_audit.sql to be run first.";
   }
   return message;
 }

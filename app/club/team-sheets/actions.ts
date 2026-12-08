@@ -12,7 +12,7 @@ type Outcome = { error: string } | { note: string };
 
 function describe(message: string) {
   if (/team_sheets/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Team sheets need supabase/team_sheets.sql to be run first.";
+    return "Team sheets need supabase/archive/team_sheets.sql to be run first.";
   }
   return message;
 }
@@ -148,7 +148,7 @@ export async function saveTeamSheet(fixtureId: string, fd: FormData) {
       for (const w of wanted) {
         coachUpdate[w.k] = w.id && allowed.has(w.id) ? w.id : null;
       }
-      // Absent supabase/coaches.sql the columns are not there yet, so this
+      // Absent supabase/archive/coaches.sql the columns are not there yet, so this
       // is allowed to fail without taking the side down with it.
       await writeWithOptionalColumns(
         coachUpdate,

@@ -54,7 +54,7 @@ export default async function PlayerApprovalsPage({
 
       {notMigrated ? (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded">
-          Run <code className="font-mono">supabase/player_approvals.sql</code> to
+          Run <code className="font-mono">supabase/archive/player_approvals.sql</code> to
           turn this on. Until then a club&apos;s new player joins the register
           straight away, as before.
         </div>

@@ -52,7 +52,7 @@ export async function storeContractDocument(
   if (error) {
     return {
       error: /bucket/i.test(error.message)
-        ? "Contract documents need supabase/contract_negotiation.sql to be run first."
+        ? "Contract documents need supabase/archive/contract_negotiation.sql to be run first."
         : error.message,
     };
   }

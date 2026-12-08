@@ -157,7 +157,7 @@ export async function counterContract(contractId: string, fd: FormData) {
   if (error) {
     done({
       error: /contracts_status_check/.test(error.message)
-        ? "Countering needs supabase/contract_negotiation.sql to be run first."
+        ? "Countering needs supabase/archive/contract_negotiation.sql to be run first."
         : error.message,
     });
   }

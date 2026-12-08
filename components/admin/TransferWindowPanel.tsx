@@ -27,7 +27,7 @@ export function TransferWindowPanel({
   if (state.notConfigured) {
     return (
       <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded mb-6">
-        Run <code className="font-mono">supabase/transfer_window.sql</code> to
+        Run <code className="font-mono">supabase/archive/transfer_window.sql</code> to
         control when the market is open. Until then it is open all the time.
       </div>
     );

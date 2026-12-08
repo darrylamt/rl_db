@@ -15,7 +15,7 @@ const PAGE = "/admin/transfer-requests";
 
 function describe(message: string) {
   if (/transfer_requests/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Run supabase/transfer_requests.sql first.";
+    return "Run supabase/archive/transfer_requests.sql first.";
   }
   return message;
 }
@@ -117,7 +117,7 @@ async function settleTheMoney(r: any, who: string): Promise<string> {
 
   const { error } = await supabase.from("lx_ledger").insert(rows);
   if (error) {
-    // 42P01: supabase/club_budgets.sql has not been run. The move stands and
+    // 42P01: supabase/archive/club_budgets.sql has not been run. The move stands and
     // nothing is said about money, because there is no money yet.
     if ((error as any).code === "42P01") return "";
     return " The move went through, but the LX did not — record it by hand on the finance page.";

@@ -59,8 +59,8 @@ export default async function RecordersPage({
         <div className="bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2 rounded mb-4">
           {error.message}
           <span className="block text-xs mt-1">
-            If this says app_users does not exist, run supabase/club_accounts.sql,
-            then supabase/recorder_accounts.sql.
+            If this says app_users does not exist, run supabase/archive/club_accounts.sql,
+            then supabase/archive/recorder_accounts.sql.
           </span>
         </div>
       )}

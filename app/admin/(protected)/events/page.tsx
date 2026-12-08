@@ -74,7 +74,7 @@ export default async function EventsAdminPage() {
 
       {notReady ? (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2 rounded">
-          Events aren&apos;t set up yet. Run <code>supabase/federation_events.sql</code> in Supabase, then come back.
+          Events aren&apos;t set up yet. Run <code>supabase/archive/federation_events.sql</code> in Supabase, then come back.
         </div>
       ) : error ? (
         <div className="bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2 rounded">{error.message}</div>

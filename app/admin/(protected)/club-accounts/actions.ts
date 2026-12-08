@@ -266,7 +266,7 @@ export async function releaseAccount(userId: string) {
 /** The one database error here worth explaining. */
 function missingHoldColumns(message: string) {
   if (/status|held_reason|held_at/.test(message) && /column/i.test(message)) {
-    return "Holds need supabase/account_holds_and_audit.sql to be run first.";
+    return "Holds need supabase/archive/account_holds_and_audit.sql to be run first.";
   }
   return message;
 }

@@ -70,7 +70,7 @@ export default async function AvailabilityPage({
 
       {notMigrated ? (
         <div className="bg-amber-900/25 border border-amber-700 text-amber-200 text-sm px-3 py-2.5 rounded">
-          Run <code className="font-mono">supabase/contracts_and_players.sql</code> to
+          Run <code className="font-mono">supabase/archive/contracts_and_players.sql</code> to
           turn this on.
         </div>
       ) : !teamId ? (

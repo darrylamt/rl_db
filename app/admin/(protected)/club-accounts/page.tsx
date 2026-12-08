@@ -87,7 +87,7 @@ export default async function ClubAccountsPage({
         <div className="bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2 rounded mb-4">
           {error.message}
           <span className="block text-xs mt-1">
-            If this says app_users does not exist, run supabase/club_accounts.sql first.
+            If this says app_users does not exist, run supabase/archive/club_accounts.sql first.
           </span>
         </div>
       )}

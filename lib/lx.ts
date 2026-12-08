@@ -129,7 +129,7 @@ export type Books = {
   /** Held by clubs. Bank money has left circulation. */
   circulating: number;
   entries: LedgerEntry[];
-  /** True until supabase/club_budgets.sql has been run. */
+  /** True until supabase/archive/club_budgets.sql has been run. */
   notMigrated: boolean;
 };
 

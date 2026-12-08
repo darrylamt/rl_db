@@ -50,7 +50,7 @@ export async function GET(req: Request) {
   }
 
   const { data, error } = await q.limit(limit);
-  // Before supabase/federation_events.sql has run: no events, not an error.
+  // Before supabase/archive/federation_events.sql has run: no events, not an error.
   if (error && (error.code === "42P01" || error.code === "PGRST205")) return ok({ items: [] });
   if (error) return fail(error.message, 500);
   return ok({ items: data ?? [] });

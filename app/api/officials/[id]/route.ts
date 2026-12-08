@@ -22,7 +22,7 @@ export async function GET(
 ) {
   const supabase = createPublicClient();
 
-  // level and level_gained arrive with supabase/official_levels.sql.
+  // level and level_gained arrive with supabase/archive/official_levels.sql.
   const { data: official, error } = await readWithOptionalColumns<any>(
     "official_id, first_name, last_name, role, level, level_gained, region, nationality, photo_url, status",
     ["level", "level_gained"],

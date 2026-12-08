@@ -76,7 +76,7 @@ export async function updateSession(request: NextRequest) {
   let termsVersion: string | null = null;
   let termsColumnPresent = true;
   if (user && (isAdminRoute || isClubRoute || isEnterRoute || isPlayerRoute || isMedicRoute || isAccountRoute || isLoginRoute)) {
-    // terms_version arrives with supabase/player_terms.sql. Asking for a
+    // terms_version arrives with supabase/archive/player_terms.sql. Asking for a
     // column that is not there yet fails the whole row, and a null row here
     // reads as "unprovisioned" — which would lock every account out of the
     // app until the migration ran. So it is asked for, and dropped if the

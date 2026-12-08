@@ -12,7 +12,7 @@ const PAGE = "/admin/player-approvals";
 /** The one database error here worth explaining in words. */
 function describe(message: string) {
   if (/approval_status|submitted_by|reviewed_by/.test(message) && /column/i.test(message)) {
-    return "Approvals need supabase/player_approvals.sql to be run first.";
+    return "Approvals need supabase/archive/player_approvals.sql to be run first.";
   }
   return message;
 }

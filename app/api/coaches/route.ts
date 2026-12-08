@@ -35,7 +35,7 @@ export async function GET(req: Request) {
 
   const { data, error, count } = await q;
   if (error) {
-    // Before supabase/coaches.sql the table does not exist: an empty list,
+    // Before supabase/archive/coaches.sql the table does not exist: an empty list,
     // not an error, so a page asking for a club's coach still renders.
     if ((error as any).code === "42P01" || (error as any).code === "PGRST205") {
       return ok({ items: [], total: 0 });

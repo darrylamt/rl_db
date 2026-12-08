@@ -28,7 +28,7 @@ export function kickoffAt(
  * client would just see nothing.
  *
  * Returns zeros rather than throwing when the migration hasn't run yet
- * (supabase/match_predictions.sql), the same tolerance the rest of the app
+ * (supabase/archive/match_predictions.sql), the same tolerance the rest of the app
  * gives a column or table that is ahead of the database.
  */
 export async function getPredictionCounts(
@@ -114,7 +114,7 @@ export async function castVote(
       { onConflict: "fixture_id,device_id" }
     );
 
-  // The table arrives with supabase/match_predictions.sql; until it is run a
+  // The table arrives with supabase/archive/match_predictions.sql; until it is run a
   // vote simply does not stick, rather than breaking the page.
   if (error && !/relation .* does not exist/i.test(error.message)) {
     throw new Error(error.message);

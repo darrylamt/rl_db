@@ -56,7 +56,7 @@ export async function createEvent(fd: FormData) {
   const p = payload(fd);
   validate(p);
   const { error } = await createAdminClient().from("federation_events").insert(p);
-  if (missingTable(error)) throw new Error("Events aren't set up yet: run supabase/federation_events.sql.");
+  if (missingTable(error)) throw new Error("Events aren't set up yet: run supabase/archive/federation_events.sql.");
   if (error) throw new Error(error.message);
   refresh();
 }

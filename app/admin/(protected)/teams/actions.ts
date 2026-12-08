@@ -132,7 +132,7 @@ async function saveManagerPhoto(
     .eq("team_id", teamId);
   if (error?.code === "42703" || error?.code === "PGRST204") {
     throw new Error(
-      "Saved, except the manager photo: run supabase/team_manager_photo.sql, then upload it again."
+      "Saved, except the manager photo: run supabase/archive/team_manager_photo.sql, then upload it again."
     );
   }
   if (error) throw new Error(error.message);
@@ -158,7 +158,7 @@ async function saveEmail(
     .update({ email: email?.toLowerCase() ?? null })
     .eq("team_id", teamId);
   if (error?.code === "42703" || error?.code === "PGRST204") {
-    throw new Error("Saved, except the email: run supabase/team_email.sql, then save again.");
+    throw new Error("Saved, except the email: run supabase/archive/team_email.sql, then save again.");
   }
   if (error) throw new Error(error.message);
 }

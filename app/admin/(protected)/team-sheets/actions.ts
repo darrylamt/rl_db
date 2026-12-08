@@ -12,7 +12,7 @@ const PAGE = "/admin/team-sheets";
 
 function describe(message: string) {
   if (/team_sheets/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Run supabase/team_sheets.sql first.";
+    return "Run supabase/archive/team_sheets.sql first.";
   }
   return message;
 }

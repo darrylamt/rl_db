@@ -34,7 +34,7 @@ export default async function OfficialPage({
 
   // The view rather than the table: it is the one that leaves the phone
   // number and the email behind.
-  // level and level_gained arrive with supabase/official_levels.sql. Asking
+  // level and level_gained arrive with supabase/archive/official_levels.sql. Asking
   // the view for a column it has not got fails the whole select and the page
   // 404s on a real official — which is exactly how the club squads went blank
   // when gender was added. Dropped one at a time instead.

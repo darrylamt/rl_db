@@ -11,7 +11,7 @@ const PAGE = "/player/transfers";
 
 function describe(message: string) {
   if (/player_transfer_requests|with_player/.test(message) && /does not exist|violates check/i.test(message)) {
-    return "This needs supabase/player_in_the_transfer.sql to be run first.";
+    return "This needs supabase/archive/player_in_the_transfer.sql to be run first.";
   }
   if (/one_open_request_per_player/.test(message)) {
     return "You already have a request with your club. Asking twice is not asking harder.";

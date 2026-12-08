@@ -137,7 +137,7 @@ export async function createClubPlayer(fd: FormData) {
 
   // Pending, not on the register. A club naming a player is a claim; the
   // federation decides who is actually registered. The columns arrive with
-  // supabase/player_approvals.sql — until it is run the insert simply drops
+  // supabase/archive/player_approvals.sql — until it is run the insert simply drops
   // them and behaves as it did before.
   const { error } = await writeWithOptionalColumns(
     {

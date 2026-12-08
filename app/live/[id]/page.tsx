@@ -124,7 +124,7 @@ export default async function MatchCentrePage({
       .select("role, official:official_id(official_id, first_name, last_name)")
       .eq("fixture_id", fixtureId),
     // Who was in charge of each side. Comes back empty until
-    // supabase/coaches.sql has been run, which simply hides the section.
+    // supabase/archive/coaches.sql has been run, which simply hides the section.
     supabase
       .from("team_sheets")
       .select(
@@ -272,7 +272,7 @@ export default async function MatchCentrePage({
 
   return (
     <>
-      {/* Only tables in the supabase_realtime publication (see supabase/realtime.sql). */}
+      {/* Only tables in the supabase_realtime publication (see supabase/archive/realtime.sql). */}
       <LiveRefresh
         tables={[
           "match_events",

@@ -80,7 +80,7 @@ export default async function FinancePage({
 
       {books.notMigrated ? (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded">
-          Run <code className="font-mono">supabase/club_budgets.sql</code> to
+          Run <code className="font-mono">supabase/archive/club_budgets.sql</code> to
           turn this on.
         </div>
       ) : (
@@ -140,7 +140,7 @@ export default async function FinancePage({
               <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded mb-3">
                 No seasons are on record, so the calendar year is standing in
                 and budgets roll over on 1 January. Run{" "}
-                <code className="font-mono">supabase/seasons.sql</code> and set
+                <code className="font-mono">supabase/archive/seasons.sql</code> and set
                 the real dates below.
               </div>
             ) : state.ended ? (

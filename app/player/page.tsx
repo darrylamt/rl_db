@@ -253,7 +253,7 @@ export default async function PlayerHomePage({
                     {describeLength(monthsBetween(c.starts_on, c.ends_on))} ·
                     from {c.starts_on}
                   </p>
-                  {/* Offers lapse after 30 days (supabase/release_expired_contracts.sql). */}
+                  {/* Offers lapse after 30 days (supabase/archive/release_expired_contracts.sql). */}
                   {c.offered_at && (
                     <p className="text-xs text-ghanaYellow-500/80 mt-1">
                       Open until{" "}

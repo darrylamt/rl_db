@@ -321,7 +321,7 @@ export default async function ClubContractsPage({
       {notMigrated ? (
         <div className="bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2.5 rounded">
           Run{" "}
-          <code className="font-mono">supabase/contracts_and_players.sql</code>{" "}
+          <code className="font-mono">supabase/archive/contracts_and_players.sql</code>{" "}
           to turn this on.
         </div>
       ) : (

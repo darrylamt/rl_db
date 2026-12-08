@@ -33,7 +33,7 @@ export default async function EditFixturePage({ params }: { params: { id: string
       .select("role, official_id")
       .eq("fixture_id", params.id),
     // Both sides' options in one read; the fieldset narrows each list to the
-    // club it belongs to. Empty until supabase/coaches.sql has been run.
+    // club it belongs to. Empty until supabase/archive/coaches.sql has been run.
     supabase
       .from("coaches")
       .select("coach_id, first_name, last_name, role, team_id, status")

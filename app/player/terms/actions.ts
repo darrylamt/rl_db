@@ -32,7 +32,7 @@ async function decideTerms(accepted: boolean) {
 
   const supabase = createAdminClient();
 
-  // The table arrives with supabase/player_terms.sql. Until it is run the
+  // The table arrives with supabase/archive/player_terms.sql. Until it is run the
   // answer is not recorded, which is a gap in the record rather than a reason
   // to fail somebody at the door.
   const { error: logError } = await supabase

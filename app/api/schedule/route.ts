@@ -184,7 +184,7 @@ export async function GET(req: Request) {
 
   // ── 2c. Match sheets: photos of the team sheets and scoring record ───────
   // Public, as they always were on the website. Read apart from the rest so
-  // that, until supabase/match_sheets.sql has run, the schedule still loads.
+  // that, until supabase/archive/match_sheets.sql has run, the schedule still loads.
   const sheetsByFixture = new Map<string, { kind: string; url: string }[]>();
   try {
     const docs = await fetchAllRows((from, to) =>

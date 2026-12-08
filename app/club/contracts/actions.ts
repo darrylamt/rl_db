@@ -16,7 +16,7 @@ const PAGE = "/club/contracts";
 
 function describe(message: string) {
   if (/contracts/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Contracts need supabase/contracts_and_players.sql to be run first.";
+    return "Contracts need supabase/archive/contracts_and_players.sql to be run first.";
   }
   if (/one_open_offer_per_club_per_player/.test(message)) {
     return "You already have an offer on the table with that player.";

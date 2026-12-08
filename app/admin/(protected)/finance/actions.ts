@@ -17,13 +17,13 @@ const PAGE = "/admin/finance";
 
 function describe(message: string) {
   if (/lx_ledger/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Run supabase/club_budgets.sql first.";
+    return "Run supabase/archive/club_budgets.sql first.";
   }
   if (/one_allocation_per_club_per_season/.test(message)) {
     return "That club has already had its budget for this season.";
   }
   if (/seasons/.test(message) && /does not exist|relation/i.test(message)) {
-    return "Run supabase/seasons.sql first.";
+    return "Run supabase/archive/seasons.sql first.";
   }
   if (/a_season_ends_after_it_starts/.test(message)) {
     return "A season cannot end before it starts.";
@@ -73,7 +73,7 @@ export async function grantSeasonBudgets() {
     }
 
     const { budgets, books } = await getClubBudgets(season);
-    if (books.notMigrated) throw new Error("Run supabase/club_budgets.sql first.");
+    if (books.notMigrated) throw new Error("Run supabase/archive/club_budgets.sql first.");
 
     const due = budgets.filter((b) => !b.granted);
     if (due.length === 0) {
