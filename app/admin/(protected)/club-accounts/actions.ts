@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation } from "@/lib/auth";
 import { record } from "@/lib/audit";
+import { emailAccountDetails } from "@/lib/email/events";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -14,7 +15,7 @@ import { revalidatePath } from "next/cache";
  * an account that can sign in but has no role would land on the no-access
  * page with no way forward.
  */
-type Outcome = { error: string } | { created: string } | { note: string };
+type Outcome = { error: string } | { created: string; emailed: string } | { note: string };
 
 /**
  * Issues a login for a club.
@@ -65,8 +66,9 @@ async function attemptCreate(fd: FormData): Promise<Outcome> {
       .insert({ user_id: existing.id, role: "club", team_id, email, must_change_password: true });
     if (roleError) return { error: roleError.message };
 
+    const emailed = await emailAccountDetails(existing.id, password, "created");
     return {
-      note: `${email} already had a sign-in with no access. It now belongs to that club, with the password you set.`,
+      note: `${email} already had a sign-in with no access. It now belongs to that club, with the password you set.${emailed}`,
     };
   }
 
@@ -94,7 +96,7 @@ async function attemptCreate(fd: FormData): Promise<Outcome> {
     return { error: error.message };
   }
 
-  return { created: email };
+  return { created: email, emailed: (await emailAccountDetails(userId, password, "created")).trim() };
 }
 
 export async function createClubAccount(fd: FormData) {
@@ -188,7 +190,7 @@ export async function resetClubPassword(userId: string, fd: FormData) {
     }
     outcome = error
       ? { error: error.message }
-      : { note: `New password set for ${row.email ?? "that club"}.` };
+      : { note: `New password set for ${row.email ?? "that club"}.${await emailAccountDetails(userId, password, "reset")}` };
   }
 
   revalidatePath("/admin/club-accounts");

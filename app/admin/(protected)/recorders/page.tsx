@@ -15,13 +15,13 @@ export const dynamic = "force-dynamic";
 export default async function RecordersPage({
   searchParams,
 }: {
-  searchParams?: { error?: string; created?: string; note?: string };
+  searchParams?: { error?: string; created?: string; emailed?: string; note?: string };
 }) {
   const supabase = createAdminClient();
 
   const problem = searchParams?.error;
   const good = searchParams?.created
-    ? `${searchParams.created} can now sign in at /login and record matches.`
+    ? `${searchParams.created} can now sign in at /login and record matches.${searchParams.emailed ? ` ${searchParams.emailed}` : ""}`
     : searchParams?.note;
 
   const { data: accounts, error } = await supabase

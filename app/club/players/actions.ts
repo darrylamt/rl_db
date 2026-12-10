@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/server";
+import { emailRegistrationSubmitted } from "@/lib/email/events";
 import { requireClub, getAppUser } from "@/lib/auth";
 import { writeWithOptionalColumns } from "@/lib/optionalColumns";
 import { cleanSecondaryPositions } from "@/lib/positions";
@@ -174,6 +175,7 @@ export async function createClubPlayer(fd: FormData) {
   );
   if (error) return { error: error.message };
 
+  await emailRegistrationSubmitted(teamId, `${first_name} ${last_name}`);
   revalidatePath("/club/players");
 }
 

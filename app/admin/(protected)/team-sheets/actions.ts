@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation, getAppUser } from "@/lib/auth";
 import { deleteOldTeamSheet as removeOldSheet } from "@/lib/deleteTeamSheet";
+import { emailTeamSheetDecision } from "@/lib/email/events";
 
 type Outcome = { error: string } | { note: string };
 
@@ -58,6 +59,7 @@ async function decide(
 export async function approveSheet(sheetId: string) {
   await requireFederation();
   const outcome = await decide(sheetId, "approved", null);
+  if ("note" in outcome) await emailTeamSheetDecision(sheetId);
   revalidatePath(PAGE);
   redirect(`${PAGE}?${new URLSearchParams(outcome as any)}`);
 }
@@ -66,6 +68,7 @@ export async function declineSheet(sheetId: string, fd: FormData) {
   await requireFederation();
   const note = ((fd.get("reason") as string) ?? "").trim() || null;
   const outcome = await decide(sheetId, "declined", note);
+  if ("note" in outcome) await emailTeamSheetDecision(sheetId);
   revalidatePath(PAGE);
   redirect(`${PAGE}?${new URLSearchParams(outcome as any)}`);
 }

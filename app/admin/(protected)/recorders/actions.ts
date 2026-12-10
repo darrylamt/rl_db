@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation } from "@/lib/auth";
 import { record } from "@/lib/audit";
+import { emailAccountDetails } from "@/lib/email/events";
 import { revalidatePath } from "next/cache";
 
-type Outcome = { error: string } | { created: string } | { note: string };
+type Outcome = { error: string } | { created: string; emailed: string } | { note: string };
 
 /** Finds an auth account by email, or null. */
 async function findAuthUser(supabase: ReturnType<typeof createAdminClient>, email: string) {
@@ -68,8 +69,9 @@ async function attemptCreate(fd: FormData): Promise<Outcome> {
     });
     if (roleError) return { error: describe(roleError.message) };
 
+    const emailed = await emailAccountDetails(existing.id, password, "created");
     return {
-      note: `${email} already had a sign-in with no access. It is now a recorder, with the password you set.`,
+      note: `${email} already had a sign-in with no access. It is now a recorder, with the password you set.${emailed}`,
     };
   }
 
@@ -97,7 +99,7 @@ async function attemptCreate(fd: FormData): Promise<Outcome> {
     return { error: describe(error.message) };
   }
 
-  return { created: email };
+  return { created: email, emailed: (await emailAccountDetails(userId, password, "created")).trim() };
 }
 
 /** Turns the one database error worth explaining into plain words. */
@@ -174,7 +176,7 @@ export async function resetRecorderPassword(userId: string, fd: FormData) {
     }
     outcome = error
       ? { error: error.message }
-      : { note: `New password set for ${row.email ?? "that recorder"}.` };
+      : { note: `New password set for ${row.email ?? "that recorder"}.${await emailAccountDetails(userId, password, "reset")}` };
   }
 
   revalidatePath("/admin/recorders");

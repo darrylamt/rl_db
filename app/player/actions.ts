@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePlayer } from "@/lib/auth";
+import { emailContractEvent } from "@/lib/email/events";
 import { lengthProblem } from "@/lib/contracts";
 
 type Outcome = { error: string } | { note: string };
@@ -52,6 +53,7 @@ export async function answerContract(
     .eq("contract_id", contractId);
 
   const club = (c as any).team?.name ?? "the club";
+  if (!error) await emailContractEvent(contractId, accept ? "accepted" : "declined");
   done(
     error
       ? { error: error.message }
@@ -170,6 +172,7 @@ export async function counterContract(contractId: string, fd: FormData) {
     note,
   });
 
+  await emailContractEvent(contractId, "countered");
   const club = (c as any).team?.name ?? "the club";
   done({ note: `Sent back to ${club}. They can accept your terms or come back again.` });
 }

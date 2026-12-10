@@ -7,6 +7,7 @@ import { writeWithOptionalColumns } from "@/lib/optionalColumns";
 import { requireClub, getAppUser } from "@/lib/auth";
 import { openFitness } from "@/lib/fitness";
 import { deleteOldTeamSheet as removeOldSheet } from "@/lib/deleteTeamSheet";
+import { emailTeamSheetSubmitted } from "@/lib/email/events";
 
 type Outcome = { error: string } | { note: string };
 
@@ -212,6 +213,7 @@ export async function submitTeamSheet(fixtureId: string) {
         })
         .eq("sheet_id", sheet.sheet_id);
       if (error) throw new Error(error.message);
+      await emailTeamSheetSubmitted(fixtureId, teamId);
       outcome = {
         note: `${count} player${count === 1 ? "" : "s"} sent to the federation for approval.`,
       };

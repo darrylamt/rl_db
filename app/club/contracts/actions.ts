@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireClub, getAppUser } from "@/lib/auth";
+import { emailContractEvent } from "@/lib/email/events";
 import { lengthProblem, renewalProblem } from "@/lib/contracts";
 import {
   storeContractDocument,
@@ -143,6 +144,7 @@ export async function offerContract(fd: FormData) {
     }
   }
 
+  await emailContractEvent(contractId, "offered");
   done({
     note: `Offered to ${name}. It is theirs to accept, turn down or counter.${docNote}`,
   });
@@ -248,6 +250,7 @@ export async function answerCounter(
       .from("contracts")
       .update({ status: "accepted", answered_at: new Date().toISOString() })
       .eq("contract_id", contractId);
+    if (!error) await emailContractEvent(contractId, "signed");
     done(
       error
         ? { error: describe(error.message) }
@@ -277,6 +280,7 @@ export async function answerCounter(
     terms,
   });
 
+  await emailContractEvent(contractId, "revised");
   done({ note: `Countered. It is back with ${name}.` });
 }
 

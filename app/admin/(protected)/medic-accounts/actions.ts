@@ -5,13 +5,14 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation } from "@/lib/auth";
 import { record } from "@/lib/audit";
+import { emailAccountDetails } from "@/lib/email/events";
 
 /**
  * Medic logins. A medic attached to a club logs fitness for that club's
  * players; one with no club is the federation's medical officer and sees
  * every club. They reach the medic portal and nothing else.
  */
-type Outcome = { error: string } | { created: string } | { note: string };
+type Outcome = { error: string } | { created: string; emailed: string } | { note: string };
 const PAGE = "/admin/medic-accounts";
 
 function done(outcome: Outcome): never {
@@ -57,7 +58,7 @@ export async function createMedicAccount(fd: FormData) {
     if (!existing) await supabase.auth.admin.deleteUser(userId!);
     done({ error: error.message });
   }
-  done({ created: email });
+  done({ created: email, emailed: (await emailAccountDetails(userId!, password, "created")).trim() });
 }
 
 export async function moveMedicAccount(userId: string, fd: FormData) {
@@ -78,7 +79,7 @@ export async function resetMedicPassword(userId: string, fd: FormData) {
   if (error) done({ error: error.message });
   await supabase.from("app_users").update({ must_change_password: true }).eq("user_id", userId);
   await record({ action: "account.password_reset", entity: "app_users", entityId: userId, summary: `Set a new password for ${row.email ?? "an account"}` });
-  done({ note: `New password set for ${row.email ?? "that medic"}. They will be asked to choose their own.` });
+  done({ note: `New password set for ${row.email ?? "that medic"}. They will be asked to choose their own.${await emailAccountDetails(userId, password, "reset")}` });
 }
 
 export async function holdMedicAccount(userId: string, fd: FormData) {

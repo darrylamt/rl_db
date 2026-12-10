@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireClub, getAppUser } from "@/lib/auth";
+import { emailTransferEvent } from "@/lib/email/events";
 import { getTransferWindow } from "@/lib/transferWindow";
 import { writeWithOptionalColumns } from "@/lib/optionalColumns";
 import { getPlayerValue } from "@/lib/playerValue";
@@ -114,6 +115,16 @@ export async function requestPlayer(fd: FormData) {
     );
     if (error) throw new Error(describe(error.message));
 
+    const { data: made } = await supabase
+      .from("transfer_requests")
+      .select("request_id")
+      .eq("player_id", playerId)
+      .eq("to_team_id", teamId)
+      .order("requested_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (made) await emailTransferEvent((made as any).request_id, "requested");
+
     const name = `${(player as any).first_name ?? ""} ${(player as any).last_name ?? ""}`.trim();
 
     // Warned, not stopped. A club that goes ahead anyway ends up overdrawn,
@@ -215,6 +226,7 @@ export async function answerRequest(
       })
       .eq("request_id", requestId);
 
+    if (!error) await emailTransferEvent(requestId, accept ? "club_agreed" : "club_refused");
     outcome = error
       ? { error: describe(error.message) }
       : {

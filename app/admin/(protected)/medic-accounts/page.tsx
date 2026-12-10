@@ -15,11 +15,11 @@ export const dynamic = "force-dynamic";
 export default async function MedicAccountsPage({
   searchParams,
 }: {
-  searchParams?: { error?: string; created?: string; note?: string };
+  searchParams?: { error?: string; created?: string; emailed?: string; note?: string };
 }) {
   const supabase = createAdminClient();
   const good = searchParams?.created
-    ? `${searchParams.created} can now sign in at /admin/login and goes straight to the medic portal.`
+    ? `${searchParams.created} can now sign in at /admin/login and goes straight to the medic portal.${searchParams.emailed ? ` ${searchParams.emailed}` : ""}`
     : searchParams?.note;
 
   const [{ data, error }, { data: teams }] = await Promise.all([

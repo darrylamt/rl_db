@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePlayer } from "@/lib/auth";
+import { emailTransferEvent } from "@/lib/email/events";
 
 type Outcome = { error: string } | { note: string };
 
@@ -62,6 +63,7 @@ export async function answerBid(requestId: string, accept: boolean, fd: FormData
     })
     .eq("request_id", requestId);
 
+  if (!error) await emailTransferEvent(requestId, accept ? "player_agreed" : "player_declined");
   done(
     error
       ? { error: describe(error.message) }

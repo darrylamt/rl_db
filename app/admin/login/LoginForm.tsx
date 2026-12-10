@@ -80,7 +80,12 @@ export function LoginForm() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1 text-navy-100">Password</label>
+          <div className="flex items-baseline justify-between mb-1">
+            <label className="block text-sm font-medium text-navy-100">Password</label>
+            <Link href="/reset-password" className="text-xs text-gold-400 hover:underline">
+              Forgot your password?
+            </Link>
+          </div>
           <input
             type="password"
             required

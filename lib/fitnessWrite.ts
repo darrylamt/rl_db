@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { fitnessFromForm } from "@/lib/fitness";
 import type { AppUser } from "@/lib/auth";
+import { emailInjuryLogged } from "@/lib/email/events";
 
 /**
  * Logging and clearing fitness entries, for whoever is allowed.
@@ -34,6 +35,18 @@ export async function writeFitness(user: AppUser, scope: string | null, fd: Form
   });
   if (error) return { error: error.message };
   const name = `${(player as any).first_name ?? ""} ${(player as any).last_name ?? ""}`.trim();
+  // A club logging its own player already knows.
+  if (user.role !== "club") {
+    await emailInjuryLogged({
+      teamId: (player as any).team_id ?? null,
+      player: name || "A player",
+      status: f.status === "out" ? "out" : "doubtful",
+      injury: f.injury_type,
+      bodyPart: f.body_part,
+      expectedReturn: f.expected_return,
+      by: user.role === "medic" ? "medic" : "federation",
+    });
+  }
   return { note: `${name} is now marked ${f.status === "out" ? "out" : "doubtful"}.` };
 }
 

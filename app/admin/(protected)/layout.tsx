@@ -83,6 +83,7 @@ const navSections = [
     title: "System",
     items: [
       { href: "/admin/audit", label: "Audit Trail" },
+      { href: "/admin/emails", label: "Emails" },
       { href: "/docs", label: "API Docs", external: true },
     ],
   },

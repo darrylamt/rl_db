@@ -15,14 +15,14 @@ export const dynamic = "force-dynamic";
 export default async function FederationAccountsPage({
   searchParams,
 }: {
-  searchParams?: { error?: string; created?: string; note?: string };
+  searchParams?: { error?: string; created?: string; emailed?: string; note?: string };
 }) {
   const supabase = createAdminClient();
   const me = await getAppUser();
 
   const problem = searchParams?.error;
   const good = searchParams?.created
-    ? `${searchParams.created} can now sign in at /admin/login. They will be asked to choose their own password first.`
+    ? `${searchParams.created} can now sign in at /admin/login. They will be asked to choose their own password first.${searchParams.emailed ? ` ${searchParams.emailed}` : ""}`
     : searchParams?.note;
 
   const { data, error } = await supabase

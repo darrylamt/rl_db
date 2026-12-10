@@ -14,13 +14,15 @@ export const dynamic = "force-dynamic";
 export default async function ChooseYourPasswordPage({
   searchParams,
 }: {
-  searchParams?: { error?: string };
+  searchParams?: { error?: string; reason?: string };
 }) {
   const user = await getAppUser();
   if (!user) redirect("/admin/login");
 
   const intro =
-    user.role === "player"
+    searchParams?.reason === "reset"
+      ? "You followed a link to reset your password. Pick a new one only you know: it replaces the old one straight away."
+      : user.role === "player"
       ? "Player accounts were set up with a password the federation gave out, so it is not private until you change it. Pick something only you know."
       : "The federation set the password you signed in with, so it is not private until you change it. Pick something only you know.";
 
@@ -42,6 +44,7 @@ export default async function ChooseYourPasswordPage({
         )}
 
         <form action={changeOwnPassword} className="space-y-4">
+          {searchParams?.reason === "reset" && <input type="hidden" name="reason" value="reset" />}
           <div>
             <label className="block text-sm font-medium mb-1 text-navy-100">
               New password

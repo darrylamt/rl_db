@@ -3,12 +3,14 @@
 import { redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getAppUser } from "@/lib/auth";
+import { emailPasswordChanged } from "@/lib/email/events";
 
 /** Where each kind of account lands once its password is its own. */
 function homeFor(role: string) {
   if (role === "club") return "/club";
   if (role === "recorder") return "/enter";
   if (role === "player") return "/player";
+  if (role === "medic") return "/medic";
   return "/admin/dashboard";
 }
 
@@ -48,9 +50,13 @@ export async function changeOwnPassword(fd: FormData) {
         .from("app_users")
         .update({ must_change_password: false })
         .eq("user_id", user.userId);
+      await emailPasswordChanged(user.userId);
       redirect(`${homeFor(user.role)}?note=Password+changed.+Welcome+in.`);
     }
   }
 
-  redirect(`/account/password?${new URLSearchParams({ error: error ?? "Try again." })}`);
+  // Keeps the page's wording if the person came from a reset link.
+  const params = new URLSearchParams({ error: error ?? "Try again." });
+  if (fd.get("reason") === "reset") params.set("reason", "reset");
+  redirect(`/account/password?${params}`);
 }

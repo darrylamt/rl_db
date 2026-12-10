@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation } from "@/lib/auth";
 import { record } from "@/lib/audit";
+import { emailAccountDetails } from "@/lib/email/events";
 
 /**
  * Federation staff logins: full access to this admin.
@@ -15,7 +16,7 @@ import { record } from "@/lib/audit";
  * account, and the last working federation account cannot be taken away —
  * either would lock the federation out of its own admin.
  */
-type Outcome = { error: string } | { created: string } | { note: string };
+type Outcome = { error: string } | { created: string; emailed: string } | { note: string };
 const PAGE = "/admin/federation-accounts";
 
 function done(outcome: Outcome): never {
@@ -69,7 +70,7 @@ export async function createFederationAccount(fd: FormData) {
       .from("app_users")
       .insert({ user_id: existing.id, role: "federation", email, must_change_password: true });
     if (error) done({ error: error.message });
-    done({ note: `${email} already had a sign-in with no access. It is now a federation account, with the password you set.` });
+    done({ note: `${email} already had a sign-in with no access. It is now a federation account, with the password you set.${await emailAccountDetails(existing.id, password, "created")}` });
   }
 
   const { data: created, error: authError } = await supabase.auth.admin.createUser({
@@ -89,7 +90,7 @@ export async function createFederationAccount(fd: FormData) {
     await supabase.auth.admin.deleteUser(userId!);
     done({ error: error.message });
   }
-  done({ created: email });
+  done({ created: email, emailed: (await emailAccountDetails(userId!, password, "created")).trim() });
 }
 
 export async function resetFederationPassword(userId: string, fd: FormData) {
@@ -110,7 +111,7 @@ export async function resetFederationPassword(userId: string, fd: FormData) {
     entityId: userId,
     summary: `Set a new password for ${row!.email ?? "an account"}`,
   });
-  done({ note: `New password set for ${row!.email ?? "that account"}. They will be asked to choose their own.` });
+  done({ note: `New password set for ${row!.email ?? "that account"}. They will be asked to choose their own.${await emailAccountDetails(userId, password, "reset")}` });
 }
 
 /** Stops an account signing in without removing it. */

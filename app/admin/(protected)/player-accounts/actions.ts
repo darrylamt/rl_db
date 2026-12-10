@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation } from "@/lib/auth";
+import { emailAccountDetails } from "@/lib/email/events";
 
 type Outcome = { error: string } | { note: string };
 
@@ -56,7 +57,7 @@ export async function resetPlayerPassword(userId: string, fd: FormData) {
 
   done(
     {
-      note: `${account.email} is back on ${SHARED} and will be asked to change it.`,
+      note: `${account.email} is back on ${SHARED} and will be asked to change it.${await emailAccountDetails(userId, SHARED, "reset")}`,
     },
     q
   );
@@ -139,5 +140,5 @@ export async function createPlayerAccount(playerId: string, fd: FormData) {
     done({ error: roleError.message }, q);
   }
 
-  done({ note: `${email} created on ${SHARED}.` }, q);
+  done({ note: `${email} created on ${SHARED}.${await emailAccountDetails(made!.user!.id, SHARED, "created")}` }, q);
 }

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation, getAppUser } from "@/lib/auth";
+import { emailTransferEvent } from "@/lib/email/events";
 import { readWithOptionalColumns } from "@/lib/optionalColumns";
 import { getPlayerValue } from "@/lib/playerValue";
 import { formatLX, priceFor } from "@/lib/lx";
@@ -223,6 +224,7 @@ export async function approveTransfer(requestId: string) {
       .eq("request_id", requestId);
     if (error) throw new Error(error.message);
 
+    await emailTransferEvent(requestId, "approved");
     outcome = {
       note: `${who} is now at ${r.to_team?.name ?? "their new club"}.${paid}`,
     };
@@ -258,6 +260,7 @@ export async function declineTransfer(requestId: string, fd: FormData) {
     .eq("request_id", requestId)
     .eq("status", "with_federation");
 
+  if (!error) await emailTransferEvent(requestId, "declined");
   const outcome: Outcome = error
     ? { error: describe(error.message) }
     : { note: `Refused${note ? ` — ${note}` : ""}. Nobody has moved.` };

@@ -17,13 +17,13 @@ const CURRENT_YEAR = new Date().getFullYear();
 export default async function ClubAccountsPage({
   searchParams,
 }: {
-  searchParams?: { error?: string; created?: string; note?: string };
+  searchParams?: { error?: string; created?: string; emailed?: string; note?: string };
 }) {
   const supabase = createAdminClient();
 
   const problem = searchParams?.error;
   const good = searchParams?.created
-    ? `${searchParams.created} can now sign in at /login and fill in their squad.`
+    ? `${searchParams.created} can now sign in at /login and fill in their squad.${searchParams.emailed ? ` ${searchParams.emailed}` : ""}`
     : searchParams?.note;
 
   const [{ data: accounts, error }, { data: teams }, { data: seasonFixtures }] =

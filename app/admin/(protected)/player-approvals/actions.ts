@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireFederation, getAppUser } from "@/lib/auth";
+import { emailRegistrationDecision } from "@/lib/email/events";
 
 type Outcome = { error: string } | { note: string };
 
@@ -64,6 +65,7 @@ async function decide(
 export async function approvePlayer(playerId: string) {
   await requireFederation();
   const outcome = await decide(playerId, "approved", null);
+  if ("note" in outcome) await emailRegistrationDecision(playerId);
   revalidatePath(PAGE);
   revalidatePath("/admin/players");
   redirect(`${PAGE}?${new URLSearchParams(outcome as any)}`);
@@ -73,6 +75,7 @@ export async function declinePlayer(playerId: string, fd: FormData) {
   await requireFederation();
   const note = ((fd.get("reason") as string) ?? "").trim() || null;
   const outcome = await decide(playerId, "declined", note);
+  if ("note" in outcome) await emailRegistrationDecision(playerId);
   revalidatePath(PAGE);
   revalidatePath("/admin/players");
   redirect(`${PAGE}?${new URLSearchParams(outcome as any)}`);
