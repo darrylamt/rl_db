@@ -37,7 +37,7 @@ export default async function BuildTeamSheetPage({
         .maybeSingle(),
       supabase
         .from("players")
-        .select("player_id, first_name, last_name, position, jersey_number, photo_url, category")
+        .select("player_id, first_name, last_name, position, jersey_number, photo_url, category, gender")
         .eq("team_id", teamId)
         .order("last_name"),
       supabase
@@ -84,7 +84,7 @@ export default async function BuildTeamSheetPage({
   // hiding them would drop them from the side on the next save.
   const division = (f.competition as any)?.division;
   const eligible = ((squad ?? []) as any[]).filter(
-    (p) => namedBy.has(p.player_id) || inDivision(p.category, division)
+    (p) => namedBy.has(p.player_id) || inDivision(p.category, division, p.gender)
   );
 
   // A player who has signed out cannot be named. One who has signed in is

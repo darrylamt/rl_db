@@ -104,7 +104,7 @@ export async function grantSeasonBudgets() {
         kind: "allocation",
         amount: club.allocation,
         season,
-        note: `${season} budget — ${club.grades} grade${club.grades === 1 ? "" : "s"} fielded, ${club.seasons} season${club.seasons === 1 ? "" : "s"} on record.`,
+        note: `${season} budget — ${club.grades} transfer grade${club.grades === 1 ? "" : "s"} fielded (men's only while women's and youth transfers are closed), ${club.seasons} season${club.seasons === 1 ? "" : "s"} on record.`,
         created_by: user?.userId ?? null,
       });
     }

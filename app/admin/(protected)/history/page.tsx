@@ -4,6 +4,7 @@ import { ListHeader } from "@/components/admin/ListHeader";
 import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
 import { deleteHistorySection } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 /** The History page on rlghana.com, one section per period. */
@@ -30,7 +31,8 @@ export default async function HistoryAdminPage() {
       ) : rows.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center text-slate-500">No sections yet.</div>
       ) : (
-        <ul className="grid gap-2">
+        <ListControls placeholder="Search sections…">
+        <ul className="grid gap-2" data-rows>
           {rows.map((s) => (
             <li key={s.section_id} className="bg-white border border-slate-200 rounded-lg px-4 py-3 flex items-start justify-between gap-4">
               <Link href={`/admin/history/${s.section_id}`} className="min-w-0 flex-1 group">
@@ -46,6 +48,7 @@ export default async function HistoryAdminPage() {
             </li>
           ))}
         </ul>
+        </ListControls>
       )}
     </div>
   );

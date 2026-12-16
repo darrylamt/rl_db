@@ -5,6 +5,7 @@ import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
 import { deleteEvent } from "./actions";
 import { EVENT_CATEGORIES } from "./EventFields";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const fmt = (d: string) =>
@@ -25,6 +26,7 @@ export default async function EventsAdminPage() {
   const label = (c: string) => EVENT_CATEGORIES.find((x) => x.value === c)?.label ?? c;
 
   const table = (rows: any[], empty: string) => (
+    <ListControls placeholder="Search events…">
     <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-slate-100 text-slate-700 text-left">
@@ -37,7 +39,7 @@ export default async function EventsAdminPage() {
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.length === 0 ? (
-            <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">{empty}</td></tr>
+            <tr data-no-row><td colSpan={4} className="px-4 py-6 text-center text-slate-500">{empty}</td></tr>
           ) : rows.map((e) => (
             <tr key={e.event_id} className="hover:bg-slate-50">
               <td className="px-4 py-2.5">
@@ -63,6 +65,7 @@ export default async function EventsAdminPage() {
         </tbody>
       </table>
     </div>
+    </ListControls>
   );
 
   return (

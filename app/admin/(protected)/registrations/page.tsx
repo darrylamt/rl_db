@@ -4,7 +4,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
-import { registerPlayer, unregisterPlayer, bulkRegisterTeam } from "./actions";
+import { SelectAll } from "@/components/admin/SelectAll";
+import { registerPlayers, unregisterPlayer, bulkRegisterTeam, updateRegisteredPlayers } from "./actions";
+
+const STATUS: Record<string, string> = {
+  active: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  inactive: "bg-amber-50 text-amber-800 border-amber-200",
+  suspended: "bg-red-50 text-red-800 border-red-200",
+};
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -26,15 +33,15 @@ export default async function RegistrationsPage({
   const selectedClub = first(searchParams?.club) || "";
   const selectedGrade = first(searchParams?.grade) || "";
 
-  // Year options: current year ± 3 years
-  const yearOptions = Array.from({ length: 6 }, (_, i) => CURRENT_YEAR - 1 + i);
+  // Past seasons too, back to 2023, and next year for early registrations.
+  const yearOptions = Array.from(new Set([...Array.from({ length: CURRENT_YEAR + 2 - 2023 }, (_, i) => 2023 + i), selectedYear])).sort();
 
   const [{ data: registrations }, { data: teams }, { data: allPlayers }] =
     await Promise.all([
       supabase
         .from("player_registrations")
         .select(
-          "registration_id, season_year, notes, player:player_id(player_id, first_name, last_name, jersey_number, position, category, gender), team:team_id(team_id, name)"
+          "registration_id, season_year, notes, player:player_id(player_id, first_name, last_name, jersey_number, position, category, gender, playing_status), team:team_id(team_id, name)"
         )
         .eq("season_year", selectedYear)
         .order("season_year"),
@@ -43,7 +50,7 @@ export default async function RegistrationsPage({
         .neq("is_public", false).order("name"),
       supabase
         .from("players")
-        .select("player_id, first_name, last_name, team_id, jersey_number, position")
+        .select("player_id, first_name, last_name, team_id, jersey_number, position, category, gender, playing_status, approval_status")
         .order("last_name"),
     ]);
 
@@ -73,8 +80,28 @@ export default async function RegistrationsPage({
   const registeredPlayerIds = new Set(
     (registrations ?? []).map((r: any) => r.player?.player_id).filter(Boolean)
   );
-  const unregisteredPlayers = (allPlayers ?? []).filter(
-    (p) => !registeredPlayerIds.has(p.player_id)
+  // Only approved players: registering a pending one would go round the
+  // federation's own approval. Narrowed by the same club and grade filters.
+  const unregisteredPlayers = ((allPlayers ?? []) as any[]).filter(
+    (p) =>
+      !registeredPlayerIds.has(p.player_id) &&
+      (p.approval_status ?? "approved") === "approved" &&
+      p.playing_status !== "retired" &&
+      (!selectedClub || p.team_id === selectedClub) &&
+      isGrade(p.category, selectedGrade, p.gender)
+  );
+  const teamName = new Map(((teams ?? []) as any[]).map((t) => [t.team_id, t.name]));
+  const inactiveShown = teamGroups.reduce(
+    (n, [, g]) => n + g.rows.filter((r: any) => ((Array.isArray(r.player) ? r.player[0] : r.player)?.playing_status ?? "inactive") !== "active").length,
+    0
+  );
+  // Every form posts back the filters, so the page returns to the same view.
+  const filters = (
+    <>
+      <input type="hidden" name="f_year" value={selectedYear} />
+      <input type="hidden" name="f_club" value={selectedClub} />
+      <input type="hidden" name="f_grade" value={selectedGrade} />
+    </>
   );
 
   const totalRegistered = (registrations ?? []).length;
@@ -136,143 +163,183 @@ export default async function RegistrationsPage({
         <button type="submit" className="px-3 py-1.5 rounded bg-navy-900 text-white text-xs font-medium">
           Apply
         </button>
-        {selectedClub && (
+        {(selectedClub || selectedGrade) && (
           <Link href={`/admin/registrations?year=${selectedYear}`} className="text-xs text-slate-500 hover:underline">
             clear
           </Link>
         )}
       </form>
 
+      {searchParams?.note && (
+        <div className="mb-4 bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm px-3 py-2.5 rounded">{first(searchParams.note)}</div>
+      )}
+      {searchParams?.error && (
+        <div className="mb-4 bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2.5 rounded">{first(searchParams.error)}</div>
+      )}
+
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Left: registered players grouped by team */}
-        <div className="lg:col-span-2 space-y-4">
+        {/* Left: registered players grouped by team, tickable */}
+        <form action={updateRegisteredPlayers} className="lg:col-span-2 space-y-4">
+          {filters}
           {teamGroups.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-500">
-              No players registered for {selectedYear} yet. Use the form →
+              No players registered for {selectedYear}{selectedClub || selectedGrade ? " with these filters" : ""} yet. Use the forms →
             </div>
           ) : (
-            teamGroups.map(([teamId, group]) => (
-              <div key={teamId} className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                  <h3 className="font-display text-sm font-semibold text-navy-900">
-                    {group.teamName}
-                    <span className="ml-2 text-slate-500 font-normal text-xs">({group.rows.length})</span>
-                  </h3>
-                  {teamId !== "__none__" && (
-                    <Link href={`/admin/teams/${teamId}/view`} className="text-xs text-navy-700 hover:underline">
-                      View team →
-                    </Link>
-                  )}
-                </div>
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-slate-600 text-left">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">#</th>
-                      <th className="px-3 py-2 font-medium">Player</th>
-                      <th className="px-3 py-2 font-medium">Position</th>
-                      <th className="px-3 py-2 font-medium">Notes</th>
-                      <th className="px-3 py-2"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {group.rows.map((reg: any) => (
-                      <tr key={reg.registration_id} className="hover:bg-slate-50">
-                        <td className="px-3 py-2 text-slate-500 tabular-nums">
-                          {reg.player?.jersey_number ?? "—"}
-                        </td>
-                        <td className="px-3 py-2 font-medium text-navy-900">
-                          <Link href={`/admin/players/${reg.player?.player_id}/view`} className="hover:underline">
-                            {reg.player?.first_name} {reg.player?.last_name}
-                          </Link>
-                        </td>
-                        <td className="px-3 py-2 text-slate-600">{reg.player?.position ?? "—"}</td>
-                        <td className="px-3 py-2 text-slate-500 text-xs">{reg.notes ?? ""}</td>
-                        <td className="px-3 py-2 text-right">
-                          <DeleteRowButton id={reg.registration_id} action={unregisterPlayer} label="Remove" />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <>
+              <div className="sticky top-0 z-10 bg-white border border-slate-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center gap-3 shadow-sm">
+                <SelectAll group="reg" />
+                <span className="text-xs text-slate-400">Ticked players:</span>
+                <button name="set" value="active" className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium">
+                  Make active
+                </button>
+                <button name="set" value="inactive" className="px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium">
+                  Make inactive
+                </button>
+                {inactiveShown > 0 && (
+                  <span className="text-xs text-amber-700">{inactiveShown} shown are inactive and can&apos;t be picked in a line-up.</span>
+                )}
               </div>
-            ))
+              {teamGroups.map(([teamId, group]) => (
+                <div key={teamId} className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <h3 className="font-display text-sm font-semibold text-navy-900">
+                      {group.teamName}
+                      <span className="ml-2 text-slate-500 font-normal text-xs">({group.rows.length})</span>
+                    </h3>
+                    <div className="flex items-center gap-4">
+                      <SelectAll group={`reg-${teamId}`} label="Select club" />
+                      {teamId !== "__none__" && (
+                        <Link href={`/admin/teams/${teamId}/view`} className="text-xs text-navy-700 hover:underline">
+                          View team →
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-slate-600 text-left">
+                      <tr>
+                        <th className="px-3 py-2 w-8"></th>
+                        <th className="px-3 py-2 font-medium">#</th>
+                        <th className="px-3 py-2 font-medium">Player</th>
+                        <th className="px-3 py-2 font-medium">Grade</th>
+                        <th className="px-3 py-2 font-medium">Position</th>
+                        <th className="px-3 py-2 font-medium">Status</th>
+                        <th className="px-3 py-2 font-medium">Notes</th>
+                        <th className="px-3 py-2"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {group.rows.map((reg: any) => {
+                        const pl = Array.isArray(reg.player) ? reg.player[0] : reg.player;
+                        const status = pl?.playing_status ?? "inactive";
+                        return (
+                          <tr key={reg.registration_id} className="hover:bg-slate-50">
+                            <td className="px-3 py-2">
+                              <input type="checkbox" name="registration_id" value={reg.registration_id} data-group={`reg reg-${teamId}`} className="h-4 w-4" />
+                            </td>
+                            <td className="px-3 py-2 text-slate-500 tabular-nums">{pl?.jersey_number ?? "—"}</td>
+                            <td className="px-3 py-2 font-medium text-navy-900">
+                              <Link href={`/admin/players/${pl?.player_id}/view`} className="hover:underline">
+                                {pl?.first_name} {pl?.last_name}
+                              </Link>
+                            </td>
+                            <td className="px-3 py-2 text-slate-600 text-xs">{gradeLabel(pl?.category, pl?.gender) || "—"}</td>
+                            <td className="px-3 py-2 text-slate-600">{pl?.position ?? "—"}</td>
+                            <td className="px-3 py-2">
+                              <span className={`inline-block rounded px-1.5 py-0.5 text-xs border ${STATUS[status] ?? STATUS.inactive}`}>{status}</span>
+                            </td>
+                            <td className="px-3 py-2 text-slate-500 text-xs">{reg.notes ?? ""}</td>
+                            <td className="px-3 py-2 text-right">
+                              <DeleteRowButton id={reg.registration_id} action={unregisterPlayer} label="Remove" confirmText="Remove this player's registration for the season?" />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </>
           )}
-        </div>
+        </form>
 
-        {/* Right: register a player + bulk register */}
+        {/* Right: register players + bulk register */}
         <div className="space-y-4">
-          {/* Register single player */}
-          <form
-            action={registerPlayer}
-            className="bg-white border border-slate-200 rounded-lg p-4 space-y-3"
-          >
-            <h3 className="font-display text-sm font-semibold text-navy-900">Register a Player</h3>
+          <form action={registerPlayers} className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+            {filters}
+            <h3 className="font-display text-sm font-semibold text-navy-900">Register players for {selectedYear}</h3>
             <input type="hidden" name="season_year" value={selectedYear} />
+            <p className="text-xs text-slate-500">
+              Approved players not yet registered for {selectedYear}
+              {selectedClub || selectedGrade ? ", narrowed by the filters above" : ". Pick a club or grade above to narrow the list"}.
+            </p>
+            {unregisteredPlayers.length === 0 ? (
+              <p className="text-sm text-slate-500 py-2">Everyone here is registered.</p>
+            ) : (
+              <>
+                <SelectAll group="unreg" />
+                <ul className="max-h-80 overflow-y-auto border border-slate-200 rounded divide-y divide-slate-100">
+                  {unregisteredPlayers.map((p: any) => (
+                    <li key={p.player_id}>
+                      <label className="flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="player_id" value={p.player_id} data-group="unreg" className="h-4 w-4" />
+                        <span className="flex-1 min-w-0 truncate text-navy-900">{`${p.first_name ?? ""} ${p.last_name ?? ""}`.trim()}</span>
+                        <span className="text-xs text-slate-400 whitespace-nowrap">
+                          {[gradeLabel(p.category, p.gender), teamName.get(p.team_id), p.playing_status !== "active" ? p.playing_status : null].filter(Boolean).join(" · ")}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-600 mb-1">Player</label>
-              <SearchableSelect
-                name="player_id"
-                required
-                emptyLabel="— select player —"
-                options={unregisteredPlayers.map((p: any) => ({
-                  value: p.player_id,
-                  label: `${p.first_name} ${p.last_name}`.trim(),
-                  hint: [
-                    p.jersey_number ? `#${p.jersey_number}` : null,
-                    (teams ?? []).find((t) => t.team_id === p.team_id)?.name ?? null,
-                  ].filter(Boolean).join(" · ") || undefined,
-                }))}
-              />
-            </div>
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-600 mb-1">
-                Register under team (optional override)
-              </label>
+              <label className="block text-xs uppercase tracking-wider text-slate-600 mb-1">Register under (optional)</label>
               <SearchableSelect
                 name="team_id"
-                emptyLabel="— player's own team —"
+                emptyLabel="— each player's own club —"
                 options={(teams ?? []).map((t: any) => ({ value: t.team_id, label: t.name }))}
               />
             </div>
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-600 mb-1">Notes</label>
-              <input
-                name="notes"
-                type="text"
-                placeholder="Optional"
-                className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-sm focus:border-navy-700 focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full bg-navy-900 hover:bg-navy-800 text-white px-4 py-2 rounded text-sm font-medium"
-            >
-              Register for {selectedYear}
+            <input
+              name="notes"
+              type="text"
+              placeholder="Notes (optional)"
+              className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-sm focus:border-navy-700 focus:outline-none"
+            />
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" name="activate" defaultChecked className="h-4 w-4" />
+              Also mark them active (so they can be picked)
+            </label>
+            <button type="submit" className="w-full bg-navy-900 hover:bg-navy-800 text-white px-4 py-2 rounded text-sm font-medium">
+              Register ticked players
             </button>
           </form>
 
-          {/* Bulk register entire team */}
-          <form
-            action={bulkRegisterTeam}
-            className="bg-white border border-slate-200 rounded-lg p-4 space-y-3"
-          >
-            <h3 className="font-display text-sm font-semibold text-navy-900">Bulk Register Team</h3>
-            <p className="text-xs text-slate-500">Registers all players currently on a team for {selectedYear}.</p>
+          <form action={bulkRegisterTeam} className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+            {filters}
+            <h3 className="font-display text-sm font-semibold text-navy-900">Register a whole club</h3>
+            <p className="text-xs text-slate-500">Every approved player at the club, or one grade of it, for {selectedYear}.</p>
             <input type="hidden" name="season_year" value={selectedYear} />
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-600 mb-1">Team</label>
-              <SearchableSelect
-                name="team_id"
-                required
-                emptyLabel="— select team —"
-                options={(teams ?? []).map((t: any) => ({ value: t.team_id, label: t.name }))}
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full bg-gold-600 hover:bg-gold-700 text-white px-4 py-2 rounded text-sm font-medium"
-            >
-              Bulk Register All Players
+            <SearchableSelect
+              name="team_id"
+              required
+              emptyLabel="— select club —"
+              options={(teams ?? []).map((t: any) => ({ value: t.team_id, label: t.name }))}
+            />
+            <select name="grade" defaultValue={selectedGrade} className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-sm">
+              <option value="">All grades</option>
+              {GRADES.map((g) => (
+                <option key={g.value} value={g.value}>{g.label}</option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" name="activate" defaultChecked className="h-4 w-4" />
+              Also mark them active
+            </label>
+            <button type="submit" className="w-full bg-gold-600 hover:bg-gold-700 text-white px-4 py-2 rounded text-sm font-medium">
+              Register the club
             </button>
           </form>
         </div>

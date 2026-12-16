@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
 import { publishClubNews, declineClubNews } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 /** Stories clubs have sent, waiting to go on rlghana.com. */
@@ -9,7 +10,7 @@ export default async function ClubNewsReviewPage({ searchParams }: { searchParam
   const supabase = createAdminClient();
   const [{ data: pending }, { data: done }] = await Promise.all([
     supabase.from("club_news").select("*, team:team_id(name)").eq("status", "pending").order("submitted_at"),
-    supabase.from("club_news").select("news_id, title, status, reviewed_at, team:team_id(name)").neq("status", "pending").order("reviewed_at", { ascending: false }).limit(15),
+    supabase.from("club_news").select("news_id, title, status, reviewed_at, team:team_id(name)").neq("status", "pending").order("reviewed_at", { ascending: false }).limit(1000),
   ]);
   const club = (n: any) => (Array.isArray(n.team) ? n.team[0] : n.team)?.name ?? "A club";
 
@@ -51,7 +52,8 @@ export default async function ClubNewsReviewPage({ searchParams }: { searchParam
       {(done ?? []).length > 0 && (
         <>
           <h2 className="font-display text-lg text-navy-900 mt-8 mb-2">Recently decided</h2>
-          <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm">
+          <ListControls placeholder="Search by club or title…">
+          <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm" data-rows>
             {((done ?? []) as any[]).map((n) => (
               <li key={n.news_id} className="px-4 py-2.5 flex justify-between gap-3">
                 <span className="min-w-0 truncate">{club(n)} — {n.title}</span>
@@ -59,6 +61,7 @@ export default async function ClubNewsReviewPage({ searchParams }: { searchParam
               </li>
             ))}
           </ul>
+          </ListControls>
         </>
       )}
     </div>

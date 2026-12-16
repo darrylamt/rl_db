@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getAppUser } from "@/lib/auth";
 import { ListHeader } from "@/components/admin/ListHeader";
 import { AccountRowActions } from "@/components/admin/AccountRowActions";
+import { ListControls } from "@/components/ListControls";
 import {
   createFederationAccount,
   resetFederationPassword,
@@ -79,6 +80,7 @@ export default async function FederationAccountsPage({
         </button>
       </form>
 
+      <ListControls placeholder="Search logins…">
       <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-100 text-slate-700 text-left">
@@ -136,6 +138,7 @@ export default async function FederationAccountsPage({
           </tbody>
         </table>
       </div>
+      </ListControls>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { TransferMarket } from "@/components/club/TransferMarket";
 import { getTransferWindow } from "@/lib/transferWindow";
 import { remaining, type Contract } from "@/lib/contracts";
 import { getPlayerValues } from "@/lib/playerValue";
-import { LEVY_RATE, LOAN_SHARE, formatLX, getBalance } from "@/lib/lx";
+import { LEVY_RATE, LOAN_SHARE, MIN_BALANCE, formatLX, getBalance } from "@/lib/lx";
 import {
   requestPlayer,
   withdrawRequest,
@@ -349,7 +349,7 @@ export default async function ClubTransfersPage({
           >
             {balance < 0
               ? "You are overdrawn. It comes out of next season's budget, and the federation can see it."
-              : `Every fee carries a ${Math.round(LEVY_RATE * 100)}% levy to the federation on top. A loan costs ${Math.round(LOAN_SHARE * 100)}% of the player's value.`}
+              : `You can spend up to ${formatLX(Math.max(0, balance - MIN_BALANCE))}: every club keeps at least ${formatLX(MIN_BALANCE)}. Every fee carries a ${Math.round(LEVY_RATE * 100)}% levy to the federation on top. A loan costs ${Math.round(LOAN_SHARE * 100)}% of the player's value. Only men's players can be transferred for now.`}
           </p>
         </div>
       )}

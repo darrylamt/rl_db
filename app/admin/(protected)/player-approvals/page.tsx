@@ -4,6 +4,7 @@ import { ListHeader } from "@/components/admin/ListHeader";
 import { ApprovalCard } from "@/components/admin/ApprovalCard";
 import { approvePlayer, declinePlayer, reopenPlayer } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const SELECT =
@@ -73,7 +74,8 @@ export default async function PlayerApprovalsPage({
                 Nothing waiting. Players a club adds will appear here.
               </div>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">
+              <ListControls placeholder="Search pending players…" pageSize={20}>
+              <div className="grid gap-3 md:grid-cols-2" data-rows>
                 {pending.map((p) => (
                   <ApprovalCard
                     key={p.player_id}
@@ -83,6 +85,7 @@ export default async function PlayerApprovalsPage({
                   />
                 ))}
               </div>
+              </ListControls>
             )}
           </section>
 
@@ -95,7 +98,8 @@ export default async function PlayerApprovalsPage({
                 Kept rather than deleted, so the club can see the decision and
                 the reason. Put one back in the queue if they have fixed it.
               </p>
-              <div className="grid gap-3 md:grid-cols-2">
+              <ListControls placeholder="Search declined players…" pageSize={20}>
+              <div className="grid gap-3 md:grid-cols-2" data-rows>
                 {declined.map((p) => (
                   <ApprovalCard
                     key={p.player_id}
@@ -106,6 +110,7 @@ export default async function PlayerApprovalsPage({
                   />
                 ))}
               </div>
+              </ListControls>
             </section>
           )}
         </>

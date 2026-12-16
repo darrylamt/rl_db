@@ -3,6 +3,7 @@ import { ListHeader } from "@/components/admin/ListHeader";
 import { findDuplicates, type PlayerRow } from "@/lib/duplicates";
 import { mergePlayers } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 function grade(p: PlayerRow) {
@@ -120,7 +121,8 @@ export default async function DuplicatesPage({
           Nothing left to review.
         </div>
       ) : (
-        <div className="grid gap-4">
+        <ListControls placeholder="Search by name…" pageSize={15} searchable={false}>
+        <div className="grid gap-4" data-rows>
           {shown.map((c) => {
             const keep = richer(c.a, c.b);
             const drop = keep.player_id === c.a.player_id ? c.b : c.a;
@@ -189,6 +191,7 @@ export default async function DuplicatesPage({
             );
           })}
         </div>
+        </ListControls>
       )}
 
       {!showAll && maybe.length > 0 && (

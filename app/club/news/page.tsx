@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { PhotoUpload } from "@/components/admin/PhotoUpload";
 import { submitClubNews } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const TONE: Record<string, string> = {
@@ -19,7 +20,7 @@ export default async function ClubNewsPage({ searchParams }: { searchParams?: { 
     .select("news_id, title, status, review_note, submitted_at, article:article_id(slug)")
     .eq("team_id", teamId)
     .order("submitted_at", { ascending: false })
-    .limit(30);
+    .limit(500);
 
   return (
     <div>
@@ -52,7 +53,8 @@ export default async function ClubNewsPage({ searchParams }: { searchParams?: { 
       {(data ?? []).length === 0 ? (
         <p className="text-sm text-slate-500">Nothing sent yet.</p>
       ) : (
-        <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+        <ListControls placeholder="Search your news…">
+        <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100" data-rows>
           {((data ?? []) as any[]).map((n) => {
             const slug = (Array.isArray(n.article) ? n.article[0] : n.article)?.slug;
             return (
@@ -72,6 +74,7 @@ export default async function ClubNewsPage({ searchParams }: { searchParams?: { 
             );
           })}
         </ul>
+        </ListControls>
       )}
     </div>
   );

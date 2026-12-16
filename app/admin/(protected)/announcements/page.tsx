@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
 import { createAnnouncement, endAnnouncement } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const WHO: Record<string, string> = { clubs: "Club portals", players: "Player portals", all: "Clubs and players" };
@@ -10,7 +11,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
   const supabase = createAdminClient();
   const today = new Date().toISOString().slice(0, 10);
   const [{ data }, { data: teams }] = await Promise.all([
-    supabase.from("announcements").select("*").order("published_at", { ascending: false }).limit(50),
+    supabase.from("announcements").select("*").order("published_at", { ascending: false }).limit(1000),
     supabase.from("teams").select("team_id, name").eq("team_type", "club").order("name"),
   ]);
   const teamName = Object.fromEntries(((teams ?? []) as any[]).map((t) => [t.team_id, t.name]));
@@ -58,7 +59,8 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
         <button className="bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium px-4 py-2 rounded sm:w-fit">Publish</button>
       </form>
 
-      <ul className="grid gap-2">
+      <ListControls placeholder="Search announcements…" pageSize={20}>
+      <ul className="grid gap-2" data-rows>
         {((data ?? []) as any[]).map((a) => {
           const live = !a.expires_on || a.expires_on >= today;
           return (
@@ -85,6 +87,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
           );
         })}
       </ul>
+      </ListControls>
     </div>
   );
 }

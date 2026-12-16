@@ -1,3 +1,4 @@
+import { gradeOfDivision, isGrade } from "@/lib/grades";
 // The positions a rugby league side is picked in, and what each one is for.
 //
 // The grouping is not decoration: an overall rating weighted by position needs
@@ -98,13 +99,12 @@ export function coversPosition(
  */
 export function inDivision(
   category: string | null | undefined,
-  division: string | null | undefined
+  division: string | null | undefined,
+  // Youth boys and youth girls share the "youth" category and differ only by
+  // gender, so without it a youth match offers both.
+  gender?: string | null
 ): boolean {
-  const c = (category ?? "").toLowerCase().replace(/\s+/g, "_");
-  const d = (division ?? "").toLowerCase().trim();
-
-  if (d === "women") return c === "senior_women";
-  if (d === "youth") return c === "youth";
-  if (d === "men") return c === "senior_men";
-  return true;
+  const d = (division ?? "").toLowerCase().trim().replace(/\s+/g, "_");
+  if (!["men", "women", "senior_women", "youth", "youth_boys", "youth_girls"].includes(d)) return true;
+  return isGrade(category, gradeOfDivision(d === "senior_women" ? "women" : d), gender);
 }

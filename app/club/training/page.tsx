@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { GRADES, gradeLabel } from "@/lib/grades";
 import { createSession } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 /** Training sessions and who came: the club's own record, for selection. */
@@ -13,7 +14,7 @@ export default async function TrainingPage({ searchParams }: { searchParams?: { 
   const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
 
   const [{ data: sessions }, { data: players }] = await Promise.all([
-    supabase.from("training_sessions").select("session_id, held_on, grade, notes, training_attendance(player_id, status)").eq("team_id", teamId).order("held_on", { ascending: false }).limit(60),
+    supabase.from("training_sessions").select("session_id, held_on, grade, notes, training_attendance(player_id, status)").eq("team_id", teamId).order("held_on", { ascending: false }).limit(500),
     supabase.from("players").select("player_id, first_name, last_name, category, gender").eq("team_id", teamId).neq("playing_status", "inactive"),
   ]);
   const list = (sessions ?? []) as any[];
@@ -67,7 +68,8 @@ export default async function TrainingPage({ searchParams }: { searchParams?: { 
           {list.length === 0 ? (
             <p className="text-sm text-slate-500">No sessions recorded yet.</p>
           ) : (
-            <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+            <ListControls placeholder="Search sessions…" pageSize={15}>
+            <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100" data-rows>
               {list.map((s) => {
                 const present = (s.training_attendance ?? []).filter((a: any) => a.status === "present").length;
                 return (
@@ -83,6 +85,7 @@ export default async function TrainingPage({ searchParams }: { searchParams?: { 
                 );
               })}
             </ul>
+            </ListControls>
           )}
         </section>
         <section>
@@ -90,7 +93,8 @@ export default async function TrainingPage({ searchParams }: { searchParams?: { 
           {ranked.length === 0 ? (
             <p className="text-sm text-slate-500">Shows once registers are taken.</p>
           ) : (
-            <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm">
+            <ListControls placeholder="Search players…" pageSize={30}>
+            <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm" data-rows>
               {ranked.map((p) => {
                 const pct = Math.round((p.present / p.marked) * 100);
                 return (
@@ -102,6 +106,7 @@ export default async function TrainingPage({ searchParams }: { searchParams?: { 
                 );
               })}
             </ul>
+            </ListControls>
           )}
         </section>
       </div>

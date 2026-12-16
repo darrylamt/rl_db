@@ -7,7 +7,7 @@ import { requireFederation, getAppUser } from "@/lib/auth";
 import { emailTransferEvent } from "@/lib/email/events";
 import { readWithOptionalColumns } from "@/lib/optionalColumns";
 import { getPlayerValue } from "@/lib/playerValue";
-import { formatLX, priceFor } from "@/lib/lx";
+import { MIN_BALANCE, formatLX, getBalance, priceFor } from "@/lib/lx";
 import { seasonForWriting } from "@/lib/seasons";
 
 type Outcome = { error: string } | { note: string };
@@ -169,6 +169,18 @@ export async function approveTransfer(requestId: string) {
       throw new Error(
         `${who} is no longer at the club that agreed this. The request is out of date — decline it and start again.`
       );
+    }
+
+    // The buying club must still keep MIN_BALANCE once it has paid. Checked
+    // again here because its balance may have moved since it asked.
+    const cost = (typeof r.fee === "number" ? r.fee : 0) + (typeof r.levy === "number" ? r.levy : 0);
+    if (r.from_team_id && cost > 0) {
+      const balance = await getBalance(r.to_team_id);
+      if (balance !== null && balance - cost < MIN_BALANCE) {
+        throw new Error(
+          `${r.to_team?.name ?? "The buying club"} has ${formatLX(balance)}. Paying ${formatLX(cost)} would leave less than the ${formatLX(MIN_BALANCE)} every club must keep. Decline it, or adjust their balance on the finance page first.`
+        );
+      }
     }
 
     const season = new Date().getFullYear();

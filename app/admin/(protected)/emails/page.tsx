@@ -9,6 +9,7 @@ import { renderEmail } from "@/lib/email/layout";
 import { CATALOGUE } from "@/lib/email/templates";
 import { sendTestEmail } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const when = (d: string) =>
@@ -42,7 +43,7 @@ export default async function EmailsPage({
   const on = emailConfigured();
 
   const [{ data: log, error: logError }, federation, { data: clubs }, { data: playerLogins }] = await Promise.all([
-    db.from("email_log").select("email_id, created_at, template, to_email, subject, status, detail").order("created_at", { ascending: false }).limit(60),
+    db.from("email_log").select("email_id, created_at, template, to_email, subject, status, detail").order("created_at", { ascending: false }).limit(1000),
     federationInbox(db),
     db.from("teams").select("name, email, is_public").eq("team_type", "club").order("name"),
     db.from("app_users").select("player_id").eq("role", "player").not("player_id", "is", null),
@@ -208,12 +209,13 @@ export default async function EmailsPage({
       {/* ------------------------------------------------------------- log */}
       <section>
         <h2 className="font-display text-xl font-bold text-navy-900 mb-1">Recently</h2>
-        <p className="text-sm text-slate-500 mb-3">The last 60, newest first. Only who, what and when is kept, never the email itself.</p>
+        <p className="text-sm text-slate-500 mb-3">Newest first. Only who, what and when is kept, never the email itself.</p>
         {logError ? (
           <div className="bg-red-50 border border-red-300 text-red-800 text-sm px-3 py-2.5 rounded">{logError.message}</div>
         ) : !(log ?? []).length ? (
           <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-500 text-sm">Nothing yet.</div>
         ) : (
+          <ListControls placeholder="Search by address, subject or status…">
           <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs text-slate-500 uppercase tracking-wide">
@@ -241,6 +243,7 @@ export default async function EmailsPage({
               </tbody>
             </table>
           </div>
+          </ListControls>
         )}
       </section>
     </div>

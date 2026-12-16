@@ -45,6 +45,28 @@ export const CARRY_OVER_SHARE = 0.5;
 /** A loan costs half of what buying the player outright would. */
 export const LOAN_SHARE = 0.5;
 
+/**
+ * The least a club must keep. A club cannot commit its purse below this, so
+ * nobody empties its budget on one signing.
+ */
+export const MIN_BALANCE = 1000;
+
+/**
+ * The grades players are bought and sold in, and so the grades a club's
+ * budget pays for. Women's and youth transfers are not happening yet, so a
+ * club is not funded for fielding those grades: they would be paying for
+ * squads nobody can buy for. Add a grade here when its market opens.
+ */
+export const TRADING_GRADES: readonly string[] = ["senior_men"];
+
+/** True when players of this grade can be transferred. */
+export function isTradingGrade(grade: string | null | undefined): boolean {
+  return !!grade && TRADING_GRADES.includes(grade);
+}
+
+/** Statuses of a transfer request that still has money riding on it. */
+export const OPEN_REQUEST = ["with_club", "with_player", "with_federation"];
+
 export type LedgerKind =
   | "allocation"
   | "expiry"
@@ -222,15 +244,19 @@ export async function getClubBudgets(
       .map((e) => e.team_id as string)
   );
 
-  const budgets = clubs.map((c) => ({
+  const budgets = clubs.map((c) => {
+    // Only the grades with a transfer market count towards the budget.
+    const paid = c.gradesFielded.filter((g) => isTradingGrade(g)).length;
+    return {
     teamId: c.teamId,
     name: c.name,
     balance: books.balances.get(c.teamId) ?? 0,
-    allocation: allocationFor(c.gradesFielded.length, c.seasons),
-    grades: c.gradesFielded.length,
+    allocation: allocationFor(paid, c.seasons),
+    grades: paid,
     seasons: c.seasons,
     granted: grantedThisSeason.has(c.teamId),
-  }));
+    };
+  });
 
   budgets.sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
   return { budgets, books };

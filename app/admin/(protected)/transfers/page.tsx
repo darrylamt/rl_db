@@ -3,6 +3,7 @@ import { Avatar } from "@/components/Avatar";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LiveRefresh } from "@/components/LiveRefresh";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 function first(v: string | string[] | undefined): string | undefined {
@@ -212,9 +213,10 @@ export default async function TransfersPage({
           )}
         </div>
       ) : (
+        <ListControls placeholder="Search by player or club…" pageSize={40}>
         <div className="space-y-6">
           {grouped.map(([season, list]) => (
-            <section key={season}>
+            <section key={season} data-group-head data-group={season}>
               <div className="flex items-baseline gap-3 mb-2">
                 <h2 className="font-display text-lg font-bold text-navy-900">{season}</h2>
                 <span className="text-xs text-slate-500">
@@ -223,7 +225,7 @@ export default async function TransfersPage({
                 <span className="flex-1 h-px bg-slate-200" />
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+              <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100" data-rows>
                 {list
                   .sort((a, b) => a.name.localeCompare(b.name))
                   .map((m, i) => (
@@ -263,6 +265,7 @@ export default async function TransfersPage({
             </section>
           ))}
         </div>
+        </ListControls>
       )}
     </div>
   );

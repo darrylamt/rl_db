@@ -8,7 +8,8 @@ import { emailTransferEvent } from "@/lib/email/events";
 import { getTransferWindow } from "@/lib/transferWindow";
 import { writeWithOptionalColumns } from "@/lib/optionalColumns";
 import { getPlayerValue } from "@/lib/playerValue";
-import { formatLX, getBalance, priceFor } from "@/lib/lx";
+import { MIN_BALANCE, OPEN_REQUEST, formatLX, getBalance, isTradingGrade, priceFor } from "@/lib/lx";
+import { effectiveGrade } from "@/lib/grades";
 
 type Outcome = { error: string } | { note: string };
 
@@ -65,11 +66,15 @@ export async function requestPlayer(fd: FormData) {
 
     const { data: player } = await supabase
       .from("players")
-      .select("player_id, first_name, last_name, team_id, team:team_id(name)")
+      .select("player_id, first_name, last_name, team_id, category, gender, team:team_id(name)")
       .eq("player_id", playerId)
       .maybeSingle();
 
     if (!player) throw new Error("That player no longer exists.");
+    // Only men's players are bought and sold for now.
+    if (!isTradingGrade(effectiveGrade((player as any).category, (player as any).gender))) {
+      throw new Error("Transfers are for men's players only at the moment. Women's and youth transfers are not open yet.");
+    }
     if ((player as any).team_id === teamId) {
       throw new Error("That player is already yours.");
     }
@@ -90,6 +95,26 @@ export async function requestPlayer(fd: FormData) {
       const valuation = await getPlayerValue(playerId);
       if (valuation) {
         ({ fee, levy } = priceFor(valuation.value, kind as "transfer" | "loan"));
+      }
+    }
+
+    // A club must keep MIN_BALANCE after everything it has already asked for.
+    if (fee + levy > 0) {
+      const balance = await getBalance(teamId);
+      if (balance !== null) {
+        const { data: open } = await supabase
+          .from("transfer_requests")
+          .select("fee, levy")
+          .eq("to_team_id", teamId)
+          .in("status", OPEN_REQUEST);
+        const committed = ((open ?? []) as any[]).reduce((s, r) => s + (r.fee ?? 0) + (r.levy ?? 0), 0);
+        const spendable = balance - committed - MIN_BALANCE;
+        if (fee + levy > spendable) {
+          throw new Error(
+            `This costs ${formatLX(fee + levy)} but you can spend ${formatLX(Math.max(0, spendable))}: every club must keep ${formatLX(MIN_BALANCE)}` +
+              (committed ? `, and ${formatLX(committed)} is already set aside for your open requests.` : ".")
+          );
+        }
       }
     }
 
@@ -127,15 +152,9 @@ export async function requestPlayer(fd: FormData) {
 
     const name = `${(player as any).first_name ?? ""} ${(player as any).last_name ?? ""}`.trim();
 
-    // Warned, not stopped. A club that goes ahead anyway ends up overdrawn,
-    // which the federation sees before it signs the move off.
     let money = "";
     if (fee + levy > 0) {
       money = ` It will cost ${formatLX(fee + levy)} — ${formatLX(fee)} to them and ${formatLX(levy)} to the federation.`;
-      const balance = await getBalance(teamId);
-      if (balance !== null && balance < fee + levy) {
-        money += ` You have ${formatLX(balance)}, so this would leave you ${formatLX(fee + levy - balance)} overdrawn.`;
-      }
     }
 
     outcome = {

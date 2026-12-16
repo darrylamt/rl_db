@@ -9,6 +9,7 @@ import { getBooks } from "@/lib/lx";
 import { approveTransfer, declineTransfer } from "./actions";
 import { setTransferMode, addTransferWindow, removeTransferWindow } from "./window-actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const SELECT =
@@ -135,8 +136,9 @@ export default async function TransferRequestsPage({
               <h2 className="font-display text-lg text-navy-900 mb-3">
                 Settled ({settled.length})
               </h2>
-              <div className="grid gap-3 md:grid-cols-2">
-                {settled.slice(0, 20).map((r) => (
+              <ListControls placeholder="Search by player or club…" pageSize={20}>
+              <div className="grid gap-3 md:grid-cols-2" data-rows>
+                {settled.map((r) => (
                   <div key={r.request_id} className="grid gap-1">
                     <TransferCard
                       request={r}
@@ -153,6 +155,7 @@ export default async function TransferRequestsPage({
                   </div>
                 ))}
               </div>
+              </ListControls>
             </section>
           )}
         </>

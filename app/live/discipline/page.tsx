@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 
+import { ListControls } from "@/components/ListControls";
 export const revalidate = 300;
 export const metadata: Metadata = { title: "Discipline | RLFG Live" };
 
@@ -42,7 +43,7 @@ export default async function DisciplinePage({ searchParams }: { searchParams?: 
   const nameOf = new Map(((players ?? []) as any[]).map((p) => [p.player_id, `${p.first_name} ${p.last_name}`]));
 
   const clubRows = Array.from(clubs.entries()).map(([id, c]) => ({ id, ...c, total: c.yellow + c.red + c.sinbin })).sort((a, b) => b.red - a.red || b.total - a.total);
-  const playerRows = Array.from(people.entries()).filter(([id]) => nameOf.has(id)).map(([id, c]) => ({ id, ...c, total: c.yellow + c.red + c.sinbin })).sort((a, b) => b.red - a.red || b.total - a.total).slice(0, 20);
+  const playerRows = Array.from(people.entries()).filter(([id]) => nameOf.has(id)).map(([id, c]) => ({ id, ...c, total: c.yellow + c.red + c.sinbin })).sort((a, b) => b.red - a.red || b.total - a.total);
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -73,7 +74,8 @@ export default async function DisciplinePage({ searchParams }: { searchParams?: 
         <section className="bg-neutral-900 border border-white/10 rounded-lg overflow-hidden">
           <h2 className="px-4 py-3 border-b border-white/10 font-display text-lg text-white">Players</h2>
           {playerRows.length === 0 ? <p className="px-4 py-4 text-sm text-slate-400">No cards this season.</p> : (
-            <ul className="divide-y divide-white/5 text-sm">
+            <ListControls placeholder="Search players or clubs…" tone="dark" inset>
+            <ul className="divide-y divide-white/5 text-sm" data-rows>
               {playerRows.map((p) => (
                 <li key={p.id} className="px-4 py-2 flex items-center gap-3">
                   <Link href={`/live/player/${p.id}`} className="flex-1 min-w-0 truncate text-white hover:underline">{nameOf.get(p.id)}</Link>
@@ -82,6 +84,7 @@ export default async function DisciplinePage({ searchParams }: { searchParams?: 
                 </li>
               ))}
             </ul>
+            </ListControls>
           )}
         </section>
       </div>
@@ -89,7 +92,8 @@ export default async function DisciplinePage({ searchParams }: { searchParams?: 
       <section className="mt-6 bg-neutral-900 border border-white/10 rounded-lg overflow-hidden">
         <h2 className="px-4 py-3 border-b border-white/10 font-display text-lg text-white">Suspensions</h2>
         {suspensions.length === 0 ? <p className="px-4 py-4 text-sm text-slate-400">None.</p> : (
-          <ul className="divide-y divide-white/5 text-sm">
+          <ListControls placeholder="Search suspensions…" tone="dark" inset>
+          <ul className="divide-y divide-white/5 text-sm" data-rows>
             {suspensions.sort((a, b) => String(b.start_date).localeCompare(String(a.start_date))).map((b, i) => {
               const serving = b.status !== "lifted" && (!b.end_date || b.end_date >= today);
               return (
@@ -101,6 +105,7 @@ export default async function DisciplinePage({ searchParams }: { searchParams?: 
               );
             })}
           </ul>
+          </ListControls>
         )}
       </section>
     </div>

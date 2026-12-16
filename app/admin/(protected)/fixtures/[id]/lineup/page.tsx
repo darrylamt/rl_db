@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LineupEditor } from "./LineupEditor";
+import { inDivision } from "@/lib/positions";
 import { addToLineup, removeFromLineup } from "./actions";
 
 export default async function LineupPage({ params }: { params: { id: string } }) {
@@ -30,21 +31,21 @@ export default async function LineupPage({ params }: { params: { id: string } })
   const homeTeam = Array.isArray(f.home) ? f.home[0] : f.home;
   const awayTeam = Array.isArray(f.away) ? f.away[0] : f.away;
 
-  // Load all active players for both teams
-  const [{ data: homePlayers }, { data: awayPlayers }] = await Promise.all([
+  // Active players of both clubs, only of this competition's grade: a club
+  // fields men, women and youth from one team row, so without this a women's
+  // match offered every man at the club.
+  const division = (Array.isArray(f.competition) ? f.competition[0] : f.competition)?.division;
+  const squad = (teamId: string) =>
     supabase
       .from("players")
-      .select("player_id, first_name, last_name, jersey_number, position")
-      .eq("team_id", homeTeam.team_id)
+      .select("player_id, first_name, last_name, jersey_number, position, category, gender")
+      .eq("team_id", teamId)
       .eq("playing_status", "active")
-      .order("last_name"),
-    supabase
-      .from("players")
-      .select("player_id, first_name, last_name, jersey_number, position")
-      .eq("team_id", awayTeam.team_id)
-      .eq("playing_status", "active")
-      .order("last_name"),
-  ]);
+      .order("last_name");
+  const [{ data: home }, { data: away }] = await Promise.all([squad(homeTeam.team_id), squad(awayTeam.team_id)]);
+  const ofGrade = (rows: any[] | null) => (rows ?? []).filter((p) => inDivision(p.category, division, p.gender));
+  const homePlayers = ofGrade(home);
+  const awayPlayers = ofGrade(away);
 
   return (
     <LineupEditor
@@ -53,8 +54,8 @@ export default async function LineupPage({ params }: { params: { id: string } })
       homeTeam={homeTeam}
       awayTeam={awayTeam}
       lineup={lineup ?? []}
-      homePlayers={homePlayers ?? []}
-      awayPlayers={awayPlayers ?? []}
+      homePlayers={homePlayers}
+      awayPlayers={awayPlayers}
       addToLineup={addToLineup}
       removeFromLineup={removeFromLineup}
     />

@@ -27,7 +27,7 @@ export default async function FixturesPage({
   // Seasons + competition-id lookup (for the year filter).
   const { data: allComps } = await supabase
     .from("competitions")
-    .select("competition_id, season");
+    .select("competition_id, season, name");
   const seasons = Array.from(
     new Set(
       (allComps ?? [])
@@ -63,6 +63,16 @@ export default async function FixturesPage({
         .map((c: any) => c.competition_id as string)
     : [];
 
+  // The competitions in the chosen year, for the competition filter.
+  const rawComp = first(searchParams?.comp) ?? "";
+  const compOptions = ((allComps ?? []) as any[])
+    .filter((c) => !selectedYear || c.season === selectedYear)
+    .sort((a, b) => String(b.season ?? "").localeCompare(String(a.season ?? "")) || String(a.name ?? "").localeCompare(String(b.name ?? "")));
+  // Typing a competition's name in the search box finds its matches too.
+  const searchCompIds = rawQ
+    ? ((allComps ?? []) as any[]).filter((c) => String(c.name ?? "").toLowerCase().includes(rawQ.toLowerCase())).map((c) => c.competition_id as string)
+    : [];
+
   // If searching by team name, pre-fetch matching team IDs
   let searchTeamIds: string[] | null = null;
   if (rawQ) {
@@ -87,11 +97,17 @@ export default async function FixturesPage({
 
   if (showUndatedOnly) q = q.is("scheduled_date", null);
 
+  if (rawComp) q = q.eq("competition_id", rawComp);
+
   if (searchTeamIds !== null) {
-    if (searchTeamIds.length === 0) {
+    const parts = [
+      ...(searchTeamIds.length ? [`home_team_id.in.(${searchTeamIds.join(",")})`, `away_team_id.in.(${searchTeamIds.join(",")})`] : []),
+      ...(searchCompIds.length ? [`competition_id.in.(${searchCompIds.join(",")})`] : []),
+    ];
+    if (parts.length === 0) {
       q = q.eq("fixture_id", "00000000-0000-0000-0000-000000000000"); // no match
     } else {
-      q = q.or(`home_team_id.in.(${searchTeamIds.join(",")}),away_team_id.in.(${searchTeamIds.join(",")})`);
+      q = q.or(parts.join(","));
     }
   }
 
@@ -102,7 +118,7 @@ export default async function FixturesPage({
     .range(from, to);
 
   const nonDefaultYear =
-    rawYear === "all" || (selectedYear && selectedYear !== currentYear) || !!rawQ;
+    rawYear === "all" || (selectedYear && selectedYear !== currentYear) || !!rawQ || !!rawComp;
 
   return (
     <div className="p-4 md:p-8">
@@ -141,12 +157,12 @@ export default async function FixturesPage({
 
       <form className="mb-4 flex flex-wrap items-end gap-3 bg-white border border-slate-200 rounded-lg p-3">
         <label className="text-sm flex-1 min-w-[12rem]">
-          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Search team</span>
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Search</span>
           <input
             type="text"
             name="q"
             defaultValue={rawQ}
-            placeholder="Team name…"
+            placeholder="Team or competition…"
             className="w-full px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500"
           />
         </label>
@@ -163,6 +179,21 @@ export default async function FixturesPage({
             {seasons.map((s) => (
               <option key={s} value={s}>
                 {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Competition</span>
+          <select
+            name="comp"
+            defaultValue={rawComp}
+            className="px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 min-w-[12rem] max-w-[18rem]"
+          >
+            <option value="">All competitions</option>
+            {compOptions.map((c: any) => (
+              <option key={c.competition_id} value={c.competition_id}>
+                {c.name}{!selectedYear && c.season ? ` (${c.season})` : ""}
               </option>
             ))}
           </select>

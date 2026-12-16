@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
 import { AccountRowActions } from "@/components/admin/AccountRowActions";
+import { ListControls } from "@/components/ListControls";
 import {
   createRecorderAccount,
   revokeRecorderAccount,
@@ -106,6 +107,7 @@ export default async function RecordersPage({
         </button>
       </form>
 
+      <ListControls placeholder="Search recorders…">
       <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-100 text-slate-700 text-left">
@@ -163,6 +165,7 @@ export default async function RecordersPage({
           </tbody>
         </table>
       </div>
+      </ListControls>
 
       <p className="text-xs text-slate-400 mt-3">
         Your own federation account can already record matches, so you do not

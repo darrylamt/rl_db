@@ -16,6 +16,7 @@ import {
 import { getSeasonState } from "@/lib/seasons";
 import { grantSeasonBudgets, adjustBalance, saveSeason } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 const KIND_WORDS: Record<string, string> = {
@@ -413,7 +414,8 @@ export default async function FinancePage({
                 Nothing has moved yet. Grant the {season} budgets to start.
               </div>
             ) : (
-              <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+              <ListControls placeholder="Search by club, kind or note…" pageSize={30}>
+              <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100" data-rows>
                 {recent.map((e) => {
                   const who =
                     e.team_id === null
@@ -456,6 +458,7 @@ export default async function FinancePage({
                   );
                 })}
               </ul>
+              </ListControls>
             )}
             {books.entries.length > recent.length && (
               <p className="text-xs text-slate-400 mt-2">

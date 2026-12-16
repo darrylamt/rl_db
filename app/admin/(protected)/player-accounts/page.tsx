@@ -3,6 +3,7 @@ import { ListHeader } from "@/components/admin/ListHeader";
 import { PlayerAccountRow } from "@/components/admin/PlayerAccountRow";
 import { CopyEmails } from "@/components/admin/CopyEmails";
 import { GRADES, isGrade, gradeLabel } from "@/lib/grades";
+import { ListControls } from "@/components/ListControls";
 import {
   resetPlayerPassword,
   revokePlayerAccount,
@@ -90,12 +91,9 @@ export default async function PlayerAccountsPage({
     (a) => a.must_change_password,
   ).length;
 
-  // A long list is not a list anyone reads; filtering is how this page is
-  // used. With a filter on, everything matching is shown, because the copy
-  // button takes what is on screen and a capped list would quietly copy a
-  // fraction of what was asked for.
-  const filtered = !!(q || showWithout || team || grade || status !== "all");
-  const shown = filtered ? matched : matched.slice(0, 60);
+  // Everything matching goes down and is paged in the browser, so the copy
+  // button takes the whole filtered set, not just the page on screen.
+  const shown = matched;
 
   // What the copy button takes: those on screen who have an address.
   const copyable = shown
@@ -251,7 +249,8 @@ export default async function PlayerAccountsPage({
             <CopyEmails rows={copyable} />
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+          <ListControls pageSize={30} searchable={false}>
+          <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100" data-rows>
             {shown.length === 0 ? (
               <p className="px-4 py-10 text-center text-slate-500 text-sm">
                 {q ? `Nobody matches “${q}”.` : "No players on record."}
@@ -269,13 +268,7 @@ export default async function PlayerAccountsPage({
               ))
             )}
           </div>
-
-          {matched.length > shown.length && (
-            <p className="text-xs text-slate-500 mt-3">
-              Showing the first {shown.length} of {matched.length}. Use a filter
-              to see them all and copy the whole set.
-            </p>
-          )}
+          </ListControls>
         </>
       )}
     </div>

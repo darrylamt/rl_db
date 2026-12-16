@@ -5,6 +5,7 @@ import { SheetCard } from "@/components/admin/SheetCard";
 import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
 import { approveSheet, declineSheet, reopenSheet, deletePastSheet } from "./actions";
 
+import { ListControls } from "@/components/ListControls";
 export const dynamic = "force-dynamic";
 
 export default async function TeamSheetsPage({
@@ -168,7 +169,8 @@ export default async function TeamSheetsPage({
             Sheets for matches already gone by. Deleting one removes the sheet;
             if the match was played, its line-up stays on the match record.
           </p>
-          <ul className="divide-y divide-slate-100">
+          <ListControls placeholder="Search past sheets…" inset>
+          <ul className="divide-y divide-slate-100" data-rows>
             {past.map((s) => (
               <li key={s.sheet_id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
                 <div className="min-w-0">
@@ -187,6 +189,7 @@ export default async function TeamSheetsPage({
               </li>
             ))}
           </ul>
+          </ListControls>
         </details>
       )}
 

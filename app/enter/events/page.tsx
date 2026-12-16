@@ -193,7 +193,7 @@ export default function EnterEventsPage() {
       const [{ data: squad }, { data: sheet }] = await Promise.all([
         supabase
           .from("players")
-          .select("player_id, first_name, last_name, team_id, jersey_number, category")
+          .select("player_id, first_name, last_name, team_id, jersey_number, category, gender")
           .in("team_id", teamIds)
           .eq("playing_status", "active")
           .order("last_name"),
@@ -227,7 +227,7 @@ export default function EnterEventsPage() {
       const merged = Array.from(named.values());
       for (const p of (squad ?? []) as any[]) {
         if (named.has(p.player_id)) continue;
-        if (!inDivision(p.category, division)) continue;
+        if (!inDivision(p.category, division, p.gender)) continue;
         merged.push(p);
       }
 
