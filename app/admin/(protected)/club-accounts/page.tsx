@@ -160,7 +160,7 @@ export default async function ClubAccountsPage({
       </form>
 
       {/* Existing accounts */}
-      <ListControls placeholder="Search clubs or emails…">
+      <ListControls placeholder="Search clubs or emails…" filters={[{ key: "status", label: "Status" }]}>
       <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-slate-100 text-slate-700 text-left">
@@ -180,7 +180,7 @@ export default async function ClubAccountsPage({
               </tr>
             ) : (
               clubAccounts.map((a) => (
-                <tr key={a.user_id} className="hover:bg-slate-50">
+                <tr key={a.user_id} className="hover:bg-slate-50" data-f-status={a.status === "on_hold" ? "On hold" : "Active"}>
                   <td className="px-4 py-2.5 font-medium text-navy-900">
                     {a.team?.name ?? "—"}
                     {a.status === "on_hold" && (

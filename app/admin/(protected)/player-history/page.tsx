@@ -1,3 +1,4 @@
+import { matchesWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -118,8 +119,7 @@ export default async function PlayerHistoryPage({
   });
 
   if (q) {
-    const needle = q.toLowerCase();
-    careers = careers.filter((c) => c.name.toLowerCase().includes(needle));
+    careers = careers.filter((c) => matchesWords(c.name, q));
   }
   if (selectedClub) {
     careers = careers.filter((c) => c.spells.some((s) => s.team?.name === selectedClub));

@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -25,14 +26,25 @@ export default async function SuspensionsPage({
   const supabase = createAdminClient();
   const { page, pageSize, from, to } = getPageParams(searchParams, 10);
   const q = (first(searchParams?.q) ?? "").trim();
+  const status = first(searchParams?.status) ?? "";
+  const { data: facets } = await supabase.from("suspensions").select("status");
+  const statuses = Array.from(new Set(((facets ?? []) as any[]).map((r) => r.status).filter(Boolean))).sort() as string[];
 
   // Pre-fetch matching player IDs for name search
   let playerIdFilter: string[] | null = null;
   if (q) {
-    const { data: matchPlayers } = await supabase
-      .from("players")
-      .select("player_id")
-      .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`);
+    const { data: clubsForSearch } = await supabase.from("teams").select("team_id, name");
+    const { data: matchPlayers } = await whereWords(
+      supabase.from("players").select("player_id"),
+      q,
+      ["first_name", "last_name"],
+      (w) => {
+        const ids = ((clubsForSearch ?? []) as any[])
+          .filter((t) => String(t.name ?? "").toLowerCase().includes(w.toLowerCase()))
+          .map((t) => t.team_id);
+        return ids.length ? [`team_id.in.(${ids.join(",")})`] : [];
+      }
+    );
     playerIdFilter = (matchPlayers ?? []).map((p: any) => p.player_id as string);
   }
 
@@ -44,6 +56,8 @@ export default async function SuspensionsPage({
     )
     .order("start_date", { ascending: false })
     .range(from, to);
+
+  if (status) suspQuery = suspQuery.eq("status", status);
 
   if (playerIdFilter !== null) {
     if (playerIdFilter.length === 0) {
@@ -80,14 +94,27 @@ export default async function SuspensionsPage({
             type="text"
             name="q"
             defaultValue={q}
-            placeholder="Player name…"
+            placeholder="Player name or club…"
             className="w-full px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500"
           />
+        </label>
+        <label className="text-sm">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Status</span>
+          <select
+            name="status"
+            defaultValue={status}
+            className="px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 min-w-[8rem]"
+          >
+            <option value="">Any</option>
+            {statuses.map((v) => (
+              <option key={v} value={v}>{v}</option>
+            ))}
+          </select>
         </label>
         <button type="submit" className="px-3 py-1.5 rounded bg-navy-900 text-white text-xs font-medium">
           Search
         </button>
-        {q && (
+        {(q || status) && (
           <Link href="/admin/suspensions" className="text-xs text-slate-500 hover:underline">clear</Link>
         )}
       </form>

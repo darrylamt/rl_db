@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { GRADES } from "@/lib/grades";
 import { Avatar } from "@/components/Avatar";
@@ -69,7 +70,17 @@ export default async function PlayersPage({
     .order("last_name")
     .range(from, to);
 
-  if (q) query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`);
+  // Every word must match a first or last name, or the club's name, so
+  // "bolfrey abbam" and "panthers bolfrey" both find him.
+  if (q) {
+    const { data: clubNames } = await supabase.from("teams").select("team_id, name");
+    query = whereWords(query, q, ["first_name", "last_name"], (w) => {
+      const ids = ((clubNames ?? []) as any[])
+        .filter((t) => String(t.name ?? "").toLowerCase().includes(w.toLowerCase()))
+        .map((t) => t.team_id);
+      return ids.length ? [`team_id.in.(${ids.join(",")})`] : [];
+    });
+  }
   if (selectedGrade) query = query.eq("category", selectedGrade);
 
   if (selectedYear && playerIds !== null) {

@@ -169,10 +169,10 @@ export default async function TeamSheetsPage({
             Sheets for matches already gone by. Deleting one removes the sheet;
             if the match was played, its line-up stays on the match record.
           </p>
-          <ListControls placeholder="Search past sheets…" inset>
+          <ListControls placeholder="Search past sheets…" inset filters={[{ key: "club", label: "Clubs" }, { key: "status", label: "Statuses" }]}>
           <ul className="divide-y divide-slate-100" data-rows>
             {past.map((s) => (
-              <li key={s.sheet_id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+              <li key={s.sheet_id} data-f-club={s.team?.name ?? ""} data-f-status={s.status} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
                 <div className="min-w-0">
                   <p className="text-navy-900 truncate">
                     {s.team?.name} — {s.fixture?.home?.name} v {s.fixture?.away?.name}

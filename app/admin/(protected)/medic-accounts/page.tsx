@@ -70,7 +70,7 @@ export default async function MedicAccountsPage({
         <button className="bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium px-4 py-2 rounded">Create account</button>
       </form>
 
-      <ListControls placeholder="Search medics…">
+      <ListControls placeholder="Search medics…" filters={[{ key: "status", label: "Status" }]}>
       <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-slate-100 text-slate-700 text-left">
@@ -84,7 +84,7 @@ export default async function MedicAccountsPage({
             {rows.length === 0 ? (
               <tr><td colSpan={3} className="px-4 py-8 text-center text-slate-500">No medic logins yet.</td></tr>
             ) : rows.map((a) => (
-              <tr key={a.user_id} className="hover:bg-slate-50 align-top">
+              <tr key={a.user_id} className="hover:bg-slate-50 align-top" data-f-status={a.status === "on_hold" ? "On hold" : a.must_change_password ? "Not set up" : "Active"}>
                 <td className="px-4 py-2.5 font-medium text-navy-900">
                   {a.email ?? "—"}
                   {a.status === "on_hold" && <span className="ml-2 text-[10px] uppercase tracking-wider bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">on hold</span>}

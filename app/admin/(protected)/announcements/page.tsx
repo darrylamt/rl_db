@@ -59,12 +59,12 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
         <button className="bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium px-4 py-2 rounded sm:w-fit">Publish</button>
       </form>
 
-      <ListControls placeholder="Search announcements…" pageSize={20}>
+      <ListControls placeholder="Search announcements…" pageSize={20} filters={[{ key: "who", label: "Audiences" }, { key: "live", label: "States" }]}>
       <ul className="grid gap-2" data-rows>
         {((data ?? []) as any[]).map((a) => {
           const live = !a.expires_on || a.expires_on >= today;
           return (
-            <li key={a.announcement_id} className={`bg-white border rounded-lg px-4 py-3 ${live ? "border-slate-200" : "border-slate-100 opacity-60"}`}>
+            <li key={a.announcement_id} data-f-who={WHO[a.audience]} data-f-live={live ? "Showing" : "Ended"} className={`bg-white border rounded-lg px-4 py-3 ${live ? "border-slate-200" : "border-slate-100 opacity-60"}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">

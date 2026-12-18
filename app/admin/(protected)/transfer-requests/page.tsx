@@ -136,10 +136,10 @@ export default async function TransferRequestsPage({
               <h2 className="font-display text-lg text-navy-900 mb-3">
                 Settled ({settled.length})
               </h2>
-              <ListControls placeholder="Search by player or club…" pageSize={20}>
+              <ListControls placeholder="Search by player or club…" pageSize={20} filters={[{ key: "status", label: "Outcomes" }]}>
               <div className="grid gap-3 md:grid-cols-2" data-rows>
                 {settled.map((r) => (
-                  <div key={r.request_id} className="grid gap-1">
+                  <div key={r.request_id} className="grid gap-1" data-f-status={r.status}>
                     <TransferCard
                       request={r}
                       buyerBalance={balanceOf(r.to_team?.team_id)}

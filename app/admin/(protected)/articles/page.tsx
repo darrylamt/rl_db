@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
@@ -34,7 +35,7 @@ export default async function ArticlesPage({
     .range(from, to);
 
   if (filterStatus !== "all") query = query.eq("status", filterStatus);
-  if (q) query = query.ilike("title", `%${q}%`);
+  query = whereWords(query, q, ["title"]);
 
   const { data: articles, count } = await query;
 

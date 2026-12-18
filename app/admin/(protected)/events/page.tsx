@@ -26,7 +26,7 @@ export default async function EventsAdminPage() {
   const label = (c: string) => EVENT_CATEGORIES.find((x) => x.value === c)?.label ?? c;
 
   const table = (rows: any[], empty: string) => (
-    <ListControls placeholder="Search events…">
+    <ListControls placeholder="Search events…" filters={[{ key: "category", label: "Categories" }]}>
     <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-slate-100 text-slate-700 text-left">
@@ -41,7 +41,7 @@ export default async function EventsAdminPage() {
           {rows.length === 0 ? (
             <tr data-no-row><td colSpan={4} className="px-4 py-6 text-center text-slate-500">{empty}</td></tr>
           ) : rows.map((e) => (
-            <tr key={e.event_id} className="hover:bg-slate-50">
+            <tr key={e.event_id} className="hover:bg-slate-50" data-f-category={label(e.category)}>
               <td className="px-4 py-2.5">
                 <span className="font-medium text-navy-900">{e.title}</span>
                 <span className="block text-xs text-slate-500">

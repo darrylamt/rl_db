@@ -5,6 +5,7 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { DeleteRowButton } from "@/components/admin/DeleteRowButton";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
 import { SelectAll } from "@/components/admin/SelectAll";
+import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
 import { registerPlayers, unregisterPlayer, bulkRegisterTeam, updateRegisteredPlayers } from "./actions";
 
 const STATUS: Record<string, string> = {
@@ -32,6 +33,16 @@ export default async function RegistrationsPage({
   // them by club, so filtering to one club is the natural way to shorten it.
   const selectedClub = first(searchParams?.club) || "";
   const selectedGrade = first(searchParams?.grade) || "";
+  const search = (first(searchParams?.q) ?? "").trim();
+  const words = search.toLowerCase().replace(/['’]/g, "").split(/\s+/).filter(Boolean);
+  /** Every word must appear in the name, shirt number, position or notes. */
+  const matches = (p: any, notes?: string | null) => {
+    if (!words.length) return true;
+    const hay = `${p?.first_name ?? ""} ${p?.last_name ?? ""} ${p?.jersey_number ?? ""} ${p?.position ?? ""} ${notes ?? ""}`
+      .toLowerCase()
+      .replace(/['’]/g, "");
+    return words.every((w) => hay.includes(w));
+  };
 
   // Past seasons too, back to 2023, and next year for early registrations.
   const yearOptions = Array.from(new Set([...Array.from({ length: CURRENT_YEAR + 2 - 2023 }, (_, i) => 2023 + i), selectedYear])).sort();
@@ -62,6 +73,7 @@ export default async function RegistrationsPage({
     const p = (reg.player as any);
     const person = Array.isArray(p) ? p[0] : p;
     if (!isGrade(person?.category, selectedGrade, person?.gender)) continue;
+    if (!matches(person, (reg as any).notes)) continue;
 
     const teamId = (reg.team as any)?.team_id ?? "__none__";
     const teamName = (reg.team as any)?.name ?? "Unassigned";
@@ -88,7 +100,8 @@ export default async function RegistrationsPage({
       (p.approval_status ?? "approved") === "approved" &&
       p.playing_status !== "retired" &&
       (!selectedClub || p.team_id === selectedClub) &&
-      isGrade(p.category, selectedGrade, p.gender)
+      isGrade(p.category, selectedGrade, p.gender) &&
+      matches(p)
   );
   const teamName = new Map(((teams ?? []) as any[]).map((t) => [t.team_id, t.name]));
   const inactiveShown = teamGroups.reduce(
@@ -101,6 +114,7 @@ export default async function RegistrationsPage({
       <input type="hidden" name="f_year" value={selectedYear} />
       <input type="hidden" name="f_club" value={selectedClub} />
       <input type="hidden" name="f_grade" value={selectedGrade} />
+      <input type="hidden" name="f_q" value={search} />
     </>
   );
 
@@ -160,15 +174,48 @@ export default async function RegistrationsPage({
             ))}
           </select>
         </label>
+        <label className="text-sm flex-1 min-w-[12rem]">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Search</span>
+          <input
+            type="search"
+            name="q"
+            defaultValue={search}
+            placeholder="Name, shirt number, position…"
+            className="w-full px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900"
+          />
+        </label>
         <button type="submit" className="px-3 py-1.5 rounded bg-navy-900 text-white text-xs font-medium">
           Apply
         </button>
-        {(selectedClub || selectedGrade) && (
+        {(selectedClub || selectedGrade || search) && (
           <Link href={`/admin/registrations?year=${selectedYear}`} className="text-xs text-slate-500 hover:underline">
             clear
           </Link>
         )}
       </form>
+
+      {/* One click to a single squad: men, women or a youth grade. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-xs uppercase tracking-wider text-slate-500 mr-1">Show</span>
+        {[{ value: "", label: "Everyone" }, ...GRADES].map((g) => {
+          const params = new URLSearchParams({ year: String(selectedYear) });
+          if (selectedClub) params.set("club", selectedClub);
+          if (g.value) params.set("grade", g.value);
+          if (search) params.set("q", search);
+          const on = selectedGrade === g.value;
+          return (
+            <Link
+              key={g.value || "all"}
+              href={`/admin/registrations?${params}`}
+              className={`px-3 py-1 rounded-full border text-xs font-medium ${
+                on ? "bg-navy-900 border-navy-900 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {g.label}
+            </Link>
+          );
+        })}
+      </div>
 
       {searchParams?.note && (
         <div className="mb-4 bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm px-3 py-2.5 rounded">{first(searchParams.note)}</div>
@@ -183,7 +230,7 @@ export default async function RegistrationsPage({
           {filters}
           {teamGroups.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-500">
-              No players registered for {selectedYear}{selectedClub || selectedGrade ? " with these filters" : ""} yet. Use the forms →
+              No players registered for {selectedYear}{selectedClub || selectedGrade || search ? " with these filters" : ""} yet. Use the forms →
             </div>
           ) : (
             <>
@@ -196,6 +243,24 @@ export default async function RegistrationsPage({
                 <button name="set" value="inactive" className="px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium">
                   Make inactive
                 </button>
+                <ConfirmSubmit
+                  name="set"
+                  value="remove"
+                  countName="registration_id"
+                  message="Remove the {ticked} ticked players from the season's register? Their player records stay."
+                  className="px-3 py-1.5 rounded border border-red-300 text-red-700 hover:bg-red-50 text-xs font-medium"
+                >
+                  Remove ticked
+                </ConfirmSubmit>
+                <ConfirmSubmit
+                  name="set"
+                  value="keep"
+                  countName="registration_id"
+                  message="Keep the {ticked} ticked players and remove the other {unticked} shown from the season's register? Their player records stay."
+                  className="px-3 py-1.5 rounded border border-red-300 text-red-700 hover:bg-red-50 text-xs font-medium"
+                >
+                  Keep ticked, remove the rest
+                </ConfirmSubmit>
                 {inactiveShown > 0 && (
                   <span className="text-xs text-amber-700">{inactiveShown} shown are inactive and can&apos;t be picked in a line-up.</span>
                 )}
@@ -237,6 +302,7 @@ export default async function RegistrationsPage({
                           <tr key={reg.registration_id} className="hover:bg-slate-50">
                             <td className="px-3 py-2">
                               <input type="checkbox" name="registration_id" value={reg.registration_id} data-group={`reg reg-${teamId}`} className="h-4 w-4" />
+                              <input type="hidden" name="shown_id" value={reg.registration_id} />
                             </td>
                             <td className="px-3 py-2 text-slate-500 tabular-nums">{pl?.jersey_number ?? "—"}</td>
                             <td className="px-3 py-2 font-medium text-navy-900">

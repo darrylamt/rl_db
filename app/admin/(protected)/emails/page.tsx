@@ -215,7 +215,7 @@ export default async function EmailsPage({
         ) : !(log ?? []).length ? (
           <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-slate-500 text-sm">Nothing yet.</div>
         ) : (
-          <ListControls placeholder="Search by address, subject or status…">
+          <ListControls placeholder="Search by address, subject or status…" filters={[{ key: "status", label: "Statuses" }, { key: "template", label: "Emails" }]}>
           <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs text-slate-500 uppercase tracking-wide">
@@ -229,7 +229,7 @@ export default async function EmailsPage({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {((log ?? []) as any[]).map((r) => (
-                  <tr key={r.email_id} className="align-top">
+                  <tr key={r.email_id} className="align-top" data-f-status={r.status} data-f-template={r.template}>
                     <td className="px-3 py-2 whitespace-nowrap text-slate-500">{when(r.created_at)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{labelFor(r.template)}</td>
                     <td className="px-3 py-2 whitespace-nowrap font-mono text-xs">{r.to_email}</td>

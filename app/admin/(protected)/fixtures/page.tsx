@@ -1,3 +1,4 @@
+import { fixtureSearchGroups } from "@/lib/fixtureSearch";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -27,7 +28,7 @@ export default async function FixturesPage({
   // Seasons + competition-id lookup (for the year filter).
   const { data: allComps } = await supabase
     .from("competitions")
-    .select("competition_id, season, name");
+    .select("competition_id, season, name, division");
   const seasons = Array.from(
     new Set(
       (allComps ?? [])
@@ -68,20 +69,14 @@ export default async function FixturesPage({
   const compOptions = ((allComps ?? []) as any[])
     .filter((c) => !selectedYear || c.season === selectedYear)
     .sort((a, b) => String(b.season ?? "").localeCompare(String(a.season ?? "")) || String(a.name ?? "").localeCompare(String(b.name ?? "")));
-  // Typing a competition's name in the search box finds its matches too.
-  const searchCompIds = rawQ
-    ? ((allComps ?? []) as any[]).filter((c) => String(c.name ?? "").toLowerCase().includes(rawQ.toLowerCase())).map((c) => c.competition_id as string)
-    : [];
-
-  // If searching by team name, pre-fetch matching team IDs
-  let searchTeamIds: string[] | null = null;
+  // Every word typed must match a team, or the competition's name, season
+  // or grade — see lib/fixtureSearch.
+  let searchGroups: string[] | null = [];
   if (rawQ) {
-    const { data: matchTeams } = await supabase
-      .from("teams")
-      .select("team_id")
-      .ilike("name", `%${rawQ}%`);
-    searchTeamIds = (matchTeams ?? []).map((t: any) => t.team_id as string);
+    const { data: allTeams } = await supabase.from("teams").select("team_id, name");
+    searchGroups = fixtureSearchGroups(rawQ, (allTeams ?? []) as any[], (allComps ?? []) as any[]);
   }
+
 
   let q = supabase
     .from("fixtures")
@@ -99,17 +94,12 @@ export default async function FixturesPage({
 
   if (rawComp) q = q.eq("competition_id", rawComp);
 
-  if (searchTeamIds !== null) {
-    const parts = [
-      ...(searchTeamIds.length ? [`home_team_id.in.(${searchTeamIds.join(",")})`, `away_team_id.in.(${searchTeamIds.join(",")})`] : []),
-      ...(searchCompIds.length ? [`competition_id.in.(${searchCompIds.join(",")})`] : []),
-    ];
-    if (parts.length === 0) {
-      q = q.eq("fixture_id", "00000000-0000-0000-0000-000000000000"); // no match
-    } else {
-      q = q.or(parts.join(","));
-    }
+  if (searchGroups === null) {
+    q = q.eq("fixture_id", "00000000-0000-0000-0000-000000000000"); // no match
+  } else {
+    for (const g of searchGroups) q = q.or(g);
   }
+
 
   // Most recent match first — the newest fixtures are the ones being worked on.
   const { data: fixtures, error, count } = await q

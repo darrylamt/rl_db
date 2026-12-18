@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -19,6 +20,7 @@ export default async function PeoplePage({
   const supabase = createAdminClient();
   const { page, pageSize, from, to } = getPageParams(searchParams, 10);
   const group = first(searchParams?.group) ?? "";
+  const q = (first(searchParams?.q) ?? "").trim();
 
   let query = supabase
     .from("people")
@@ -30,6 +32,7 @@ export default async function PeoplePage({
     .range(from, to);
 
   if (group) query = query.eq("group_name", group);
+  query = whereWords(query, q, ["name", "role", "email"]);
 
   const { data: people, error, count } = await query;
 
@@ -42,6 +45,16 @@ export default async function PeoplePage({
       </p>
 
       <form className="mb-4 flex flex-wrap items-end gap-3 bg-white border border-slate-200 rounded-lg p-3">
+        <label className="text-sm flex-1 min-w-[12rem]">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Search</span>
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Name, role or email…"
+            className="w-full px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900"
+          />
+        </label>
         <label className="text-sm">
           <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Group</span>
           <select
@@ -58,7 +71,7 @@ export default async function PeoplePage({
         <button type="submit" className="px-3 py-1.5 rounded bg-navy-900 text-white text-xs font-medium">
           Apply
         </button>
-        {group && (
+        {(group || q) && (
           <Link href="/admin/people" className="text-xs text-slate-500 hover:underline">reset</Link>
         )}
       </form>

@@ -1,3 +1,4 @@
+import { fixtureSearchGroups } from "@/lib/fixtureSearch";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -27,7 +28,7 @@ export default async function ResultsPage({
   // Seasons for year filter
   const { data: allComps } = await supabase
     .from("competitions")
-    .select("competition_id, season, name");
+    .select("competition_id, season, name, division");
   const seasons = Array.from(
     new Set(
       (allComps ?? []).map((c: any) => c.season).filter(Boolean) as string[]
@@ -60,10 +61,13 @@ export default async function ResultsPage({
   const compOptions = ((allComps ?? []) as any[])
     .filter((c) => !selectedYear || c.season === selectedYear)
     .sort((a, b) => String(b.season ?? "").localeCompare(String(a.season ?? "")) || String(a.name ?? "").localeCompare(String(b.name ?? "")));
-  // Typing a competition's name in the search box finds its matches too.
-  const searchCompIds = rawQ
-    ? ((allComps ?? []) as any[]).filter((c) => String(c.name ?? "").toLowerCase().includes(rawQ.toLowerCase())).map((c) => c.competition_id as string)
-    : [];
+  // Every word typed must match a team, or the competition's name, season
+  // or grade — see lib/fixtureSearch.
+  let searchGroups: string[] | null = [];
+  if (rawQ) {
+    const { data: allTeams } = await supabase.from("teams").select("team_id, name");
+    searchGroups = fixtureSearchGroups(rawQ, (allTeams ?? []) as any[], (allComps ?? []) as any[]);
+  }
 
   // Build fixture ID filter from year + team
   let fixtureIds: string[] | null = null;
@@ -98,22 +102,16 @@ export default async function ResultsPage({
   // Name search → fixture IDs (matching home or away team name)
   let searchFixtureIds: string[] | null = null;
   if (rawQ) {
-    const { data: matchTeams } = await supabase
-      .from("teams")
-      .select("team_id")
-      .ilike("name", `%${rawQ}%`);
-    const matchIds = (matchTeams ?? []).map((t: any) => t.team_id as string);
-    const parts = [
-      ...(matchIds.length ? [`home_team_id.in.(${matchIds.join(",")})`, `away_team_id.in.(${matchIds.join(",")})`] : []),
-      ...(searchCompIds.length ? [`competition_id.in.(${searchCompIds.join(",")})`] : []),
-    ];
-    if (parts.length === 0) {
+    if (searchGroups === null) {
       searchFixtureIds = [];
     } else {
-      const { data: fx } = await supabase.from("fixtures").select("fixture_id").or(parts.join(","));
+      let fq = supabase.from("fixtures").select("fixture_id");
+      for (const g of searchGroups) fq = fq.or(g);
+      const { data: fx } = await fq;
       searchFixtureIds = (fx ?? []).map((f: any) => f.fixture_id as string);
     }
   }
+
 
   // Intersect all active filters
   const allSets = [yearFixtureIds, teamFixtureIds, searchFixtureIds].filter(

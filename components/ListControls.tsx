@@ -11,6 +11,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * the current page, are hidden — nothing is refetched, so it suits the many
  * pages that already load the whole list and only needed it to be usable.
  *
+ * Filters: pass `filters={[{ key: "status", label: "Status" }]}` and give
+ * each row `data-f-status="…"`; a dropdown is built from the values found.
+ * A row may hold several values for one filter, separated by "|".
+ *
  * A section of rows (a season, a club) can carry `data-group-head` and a
  * `data-group` value; rows inside it belong to it, and it is hidden when
  * none of its rows are on screen.
@@ -23,6 +27,7 @@ export function ListControls({
   className = "",
   searchable = true,
   inset = false,
+  filters = [],
 }: {
   children: ReactNode;
   pageSize?: number;
@@ -33,10 +38,13 @@ export function ListControls({
   searchable?: boolean;
   /** Pad the search bar and pager when the list sits edge to edge in a card. */
   inset?: boolean;
+  filters?: { key: string; label: string }[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [options, setOptions] = useState<Record<string, string[]>>({});
   const [shown, setShown] = useState({ total: 0, matched: 0 });
 
   useEffect(() => {
@@ -47,11 +55,24 @@ export function ListControls({
         "[data-row], tbody > tr, [data-rows] > *"
       )
     ).filter((r) => !r.hasAttribute("data-no-row"));
-    const needle = q.trim().toLowerCase();
+    const valuesOf = (r: HTMLElement, key: string) =>
+      (r.getAttribute(`data-f-${key}`) ?? "").split("|").map((v) => v.trim()).filter(Boolean);
+    const found: Record<string, string[]> = {};
+    for (const f of filters) {
+      const set = new Set<string>();
+      for (const r of rows) valuesOf(r, f.key).forEach((v) => set.add(v));
+      found[f.key] = Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    }
+    setOptions((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+    const needle = q.trim().toLowerCase().replace(/['’]/g, "");
     const words = needle ? needle.split(/\s+/) : [];
     const matches = rows.filter((r) => {
+      for (const f of filters) {
+        const want = chosen[f.key];
+        if (want && !valuesOf(r, f.key).includes(want)) return false;
+      }
       if (!words.length) return true;
-      const hay = (r.dataset.search ?? r.textContent ?? "").toLowerCase();
+      const hay = (r.dataset.search ?? r.textContent ?? "").toLowerCase().replace(/['’]/g, "");
       return words.every((w) => hay.includes(w));
     });
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
@@ -71,9 +92,11 @@ export function ListControls({
         h.hidden = !liveGroups.has(h.dataset.group ?? "");
       });
     setShown({ total: rows.length, matched: matches.length });
-  }, [q, page, pageSize, children]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, page, pageSize, children, chosen]);
 
   const pages = Math.max(1, Math.ceil(shown.matched / pageSize));
+  const filtering = !!q || Object.values(chosen).some(Boolean);
   const dark = tone === "dark";
   const input = dark
     ? "bg-neutral-900 border-white/15 text-white placeholder:text-slate-500"
@@ -111,8 +134,9 @@ export function ListControls({
 
   return (
     <div className={className}>
-      {searchable && (
+      {(searchable || filters.length > 0) && (
       <div className={`flex flex-wrap items-center gap-3 mb-3 ${inset ? "px-4 pt-3" : ""}`}>
+        {searchable && (
         <input
           type="search"
           value={q}
@@ -124,17 +148,50 @@ export function ListControls({
           aria-label="Search this list"
           className={`border rounded px-3 py-1.5 text-sm w-full sm:w-72 ${input}`}
         />
+        )}
+        {filters.map((f) =>
+          (options[f.key] ?? []).length > 1 ? (
+            <select
+              key={f.key}
+              aria-label={f.label}
+              value={chosen[f.key] ?? ""}
+              onChange={(e) => {
+                setChosen((c) => ({ ...c, [f.key]: e.target.value }));
+                setPage(1);
+              }}
+              className={`border rounded px-2 py-1.5 text-sm ${input}`}
+            >
+              <option value="">{`All ${f.label.toLowerCase()}`}</option>
+              {options[f.key].map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          ) : null
+        )}
+        {filtering && (
+          <button
+            type="button"
+            className={`text-xs underline ${muted}`}
+            onClick={() => {
+              setQ("");
+              setChosen({});
+              setPage(1);
+            }}
+          >
+            clear
+          </button>
+        )}
         <span className={`text-xs ${muted}`}>
           {shown.total === 0
             ? ""
-            : q
+            : filtering
             ? `${shown.matched} of ${shown.total} match`
             : `${shown.total} in all`}
         </span>
       </div>
       )}
       <div ref={box}>{children}</div>
-      {(pager || (q && shown.matched === 0)) && (
+      {(pager || (filtering && shown.matched === 0)) && (
         <div
           className={`flex flex-wrap items-center justify-between gap-2 text-sm mt-4 ${muted} ${inset ? "px-4 pb-3" : ""}`}
         >

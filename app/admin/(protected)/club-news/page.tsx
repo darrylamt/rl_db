@@ -52,10 +52,10 @@ export default async function ClubNewsReviewPage({ searchParams }: { searchParam
       {(done ?? []).length > 0 && (
         <>
           <h2 className="font-display text-lg text-navy-900 mt-8 mb-2">Recently decided</h2>
-          <ListControls placeholder="Search by club or title…">
+          <ListControls placeholder="Search by club or title…" filters={[{ key: "club", label: "Clubs" }, { key: "status", label: "Outcomes" }]}>
           <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 text-sm" data-rows>
             {((done ?? []) as any[]).map((n) => (
-              <li key={n.news_id} className="px-4 py-2.5 flex justify-between gap-3">
+              <li key={n.news_id} data-f-club={club(n)} data-f-status={n.status} className="px-4 py-2.5 flex justify-between gap-3">
                 <span className="min-w-0 truncate">{club(n)} — {n.title}</span>
                 <span className={n.status === "published" ? "text-emerald-700" : "text-red-700"}>{n.status}</span>
               </li>

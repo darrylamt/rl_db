@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -30,7 +31,7 @@ export default async function CoachesPage({
     .order("last_name")
     .range(from, to);
 
-  if (q) query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`);
+  query = whereWords(query, q, ["first_name", "last_name"]);
 
   const { data: coaches, error, count } = await query;
 

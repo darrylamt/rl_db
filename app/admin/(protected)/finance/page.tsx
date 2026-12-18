@@ -414,7 +414,7 @@ export default async function FinancePage({
                 Nothing has moved yet. Grant the {season} budgets to start.
               </div>
             ) : (
-              <ListControls placeholder="Search by club, kind or note…" pageSize={30}>
+              <ListControls placeholder="Search by club, kind or note…" pageSize={30} filters={[{ key: "club", label: "Clubs" }, { key: "kind", label: "Kinds" }]}>
               <ul className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100" data-rows>
                 {recent.map((e) => {
                   const who =
@@ -425,6 +425,8 @@ export default async function FinancePage({
                   return (
                     <li
                       key={e.entry_id}
+                      data-f-club={who}
+                      data-f-kind={KIND_WORDS[e.kind] ?? e.kind}
                       className="px-4 py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm"
                     >
                       <span className="text-slate-400 text-xs w-24 shrink-0 tabular-nums">

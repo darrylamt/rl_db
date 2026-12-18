@@ -11,7 +11,7 @@ const PAGE = "/admin/registrations";
 /** Back to the page with the filters it was on, and what happened. */
 function back(fd: FormData, outcome: { note: string } | { error: string }): never {
   const params = new URLSearchParams();
-  for (const k of ["year", "club", "grade"]) {
+  for (const k of ["year", "club", "grade", "q"]) {
     const v = String(fd.get(`f_${k}`) ?? "");
     if (v) params.set(k, v);
   }
@@ -104,15 +104,38 @@ export async function bulkRegisterTeam(fd: FormData) {
   back(fd, { note: `Registered ${plural(players.length, "player")} for ${season_year}${activated}.` });
 }
 
-/** Ticked registrations: mark the players active or inactive. */
+/**
+ * Ticked registrations: mark the players active or inactive, take them off
+ * the season's register, or keep only them (taking off everyone else on
+ * screen). Only the registration goes; the player's record is untouched.
+ */
 export async function updateRegisteredPlayers(fd: FormData) {
   await requireFederation();
   const ids = fd.getAll("registration_id").map(String).filter(Boolean);
   const to = String(fd.get("set") ?? "");
+  const supabase = createAdminClient();
+
+  if (to === "keep") {
+    const shown = fd.getAll("shown_id").map(String).filter(Boolean);
+    const keep = new Set(ids);
+    const drop = shown.filter((id) => !keep.has(id));
+    if (!ids.length) back(fd, { error: "Tick the players to keep first." });
+    if (!drop.length) back(fd, { note: "Everyone shown is ticked, so nothing was removed." });
+    const { error } = await supabase.from("player_registrations").delete().in("registration_id", drop);
+    if (error) back(fd, { error: error.message });
+    back(fd, { note: `Kept ${plural(ids.length, "player")}; removed ${plural(drop.length, "registration")}.` });
+  }
+
   if (!ids.length) back(fd, { error: "Tick at least one player." });
+
+  if (to === "remove") {
+    const { error } = await supabase.from("player_registrations").delete().in("registration_id", ids);
+    if (error) back(fd, { error: error.message });
+    back(fd, { note: `Removed ${plural(ids.length, "registration")}.` });
+  }
+
   if (to !== "active" && to !== "inactive") back(fd, { error: "Unknown change." });
 
-  const supabase = createAdminClient();
   const { data } = await supabase.from("player_registrations").select("player_id").in("registration_id", ids);
   const playerIds = ((data ?? []) as any[]).map((r) => r.player_id);
   const { error } = await supabase

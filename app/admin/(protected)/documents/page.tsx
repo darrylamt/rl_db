@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -31,7 +32,7 @@ export default async function DocumentsPage({
     .order("sort_order")
     .range(from, to);
 
-  if (q) query = query.ilike("name", `%${q}%`);
+  query = whereWords(query, q, ["name"]);
   if (type) query = query.eq("type", type);
 
   const { data: docs, error, count } = await query;

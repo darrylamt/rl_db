@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -19,6 +20,13 @@ export default async function OfficialsPage({
   const supabase = createAdminClient();
   const { page, pageSize, from, to } = getPageParams(searchParams, 10);
   const q = (first(searchParams?.q) ?? "").trim();
+  const status = first(searchParams?.status) ?? "";
+  const role = first(searchParams?.role) ?? "";
+  const { data: facets } = await supabase.from("officials").select("status, role");
+  const distinct = (k: string) =>
+    Array.from(new Set(((facets ?? []) as any[]).map((r) => r[k]).filter(Boolean))).sort() as string[];
+  const statuses = distinct("status");
+  const roles = distinct("role");
 
   let query = supabase
     .from("officials")
@@ -26,7 +34,9 @@ export default async function OfficialsPage({
     .order("last_name")
     .range(from, to);
 
-  if (q) query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`);
+  query = whereWords(query, q, ["first_name", "last_name", "role", "region"]);
+  if (status) query = query.eq("status", status);
+  if (role) query = query.eq("role", role);
 
   const { data: officials, error, count } = await query;
 
@@ -42,14 +52,40 @@ export default async function OfficialsPage({
             type="text"
             name="q"
             defaultValue={q}
-            placeholder="Name…"
+            placeholder="Name, role or region…"
             className="w-full px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-500"
           />
+        </label>
+        <label className="text-sm">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Role</span>
+          <select
+            name="role"
+            defaultValue={role}
+            className="px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 min-w-[8rem]"
+          >
+            <option value="">Any</option>
+            {roles.map((v) => (
+              <option key={v} value={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="block text-xs uppercase tracking-wider text-slate-500 mb-1">Status</span>
+          <select
+            name="status"
+            defaultValue={status}
+            className="px-3 py-1.5 rounded border border-slate-300 bg-white text-sm text-navy-900 min-w-[8rem]"
+          >
+            <option value="">Any</option>
+            {statuses.map((v) => (
+              <option key={v} value={v}>{v}</option>
+            ))}
+          </select>
         </label>
         <button type="submit" className="px-3 py-1.5 rounded bg-navy-900 text-white text-xs font-medium">
           Search
         </button>
-        {q && (
+        {(q || status || role) && (
           <Link href="/admin/officials" className="text-xs text-slate-500 hover:underline">clear</Link>
         )}
       </form>

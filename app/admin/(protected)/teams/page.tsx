@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -53,7 +54,7 @@ export default async function TeamsPage({
     .range(from, to);
 
   if (typeFilter !== "all") query = query.eq("team_type", typeFilter);
-  if (q) query = query.ilike("name", `%${q}%`);
+  query = whereWords(query, q, ["name"]);
 
   const { data: teams, error, count } = await query;
 

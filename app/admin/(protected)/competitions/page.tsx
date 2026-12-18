@@ -1,3 +1,4 @@
+import { whereWords } from "@/lib/search";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ListHeader } from "@/components/admin/ListHeader";
@@ -63,7 +64,7 @@ export default async function CompetitionsPage({
     );
   if (selectedYear) q = q.eq("season", selectedYear);
   if (selectedType) q = q.eq("type", selectedType);
-  if (rawQ) q = q.ilike("name", `%${rawQ}%`);
+  q = whereWords(q, rawQ, ["name"]);
 
   const { data: comps, error, count } = await q
     .order("start_date", { ascending: false })
